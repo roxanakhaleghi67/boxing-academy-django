@@ -65,16 +65,42 @@
 
 <section class="section">
   <div class="wrap">
-    <div class="grid grid-2">
+    <div class="section__head" data-reveal><div class="kicker">فضای آکادمی</div><h2>رینگ، تمرین، قهرمانی</h2>
+      <p>حس واقعی باشگاه بوکس: نظم، قدرت و مسیر قهرمانی.</p></div>
+    <div class="gallery">
       <div class="media-card" data-reveal>
-        <img src="{% static 'img/bag-punch.jpg' %}" width="736" height="1308" alt="مشت به کیسهٔ بوکس">
+        <img src="{% static 'img/bag-punch.jpg' %}" alt="مشت به کیسهٔ بوکس">
         <div class="media-card__body"><span class="card__tag">تمرکز و قدرت</span><h3>هر ضربه، یک اندازه‌گیری</h3><p class="muted">توان و دقت ضربه ثبت و با استانداردهای بین‌المللی مقایسه می‌شود.</p></div>
       </div>
       <div class="media-card" data-reveal>
-        <img src="{% static 'img/guard.jpg' %}" width="736" height="1308" alt="گارد و دفاع بوکسور">
+        <img src="{% static 'img/guard.jpg' %}" alt="گارد و دفاع بوکسور">
         <div class="media-card__body"><span class="card__tag">تکنیک و دفاع</span><h3>مسیر قهرمانی، پله‌پله</h3><p class="muted">از ترم عمومی تا ترم قهرمانی، با تست و نمرهٔ هر ترم.</p></div>
       </div>
+      <div class="media-card" data-reveal>
+        <img src="{% static 'img/hooded-red.jpg' %}" alt="بوکسور با دستکش قرمز">
+        <div class="media-card__body"><span class="card__tag">نظم و انضباط</span><h3>شروع از سایه</h3><p class="muted">هر قهرمان از تمرین‌های ساده و تکرارِ بی‌صدا آغاز می‌کند.</p></div>
+      </div>
+      <div class="media-card" data-reveal>
+        <img src="{% static 'img/blue-flame.jpg' %}" alt="بوکسور با هالهٔ آبی">
+        <div class="media-card__body"><span class="card__tag">انرژی و سرعت</span><h3>توان انفجاری</h3><p class="muted">تمرین‌های پلایومتریک و اینتروال برای ضربهٔ سریع‌تر.</p></div>
+      </div>
+      <div class="media-card" data-reveal>
+        <img src="{% static 'img/paint-boxer.jpg' %}" alt="بوکسور با رنگ‌پاشی هنری">
+        <div class="media-card__body"><span class="card__tag">سبک شخصی</span><h3>سبک خودت را بساز</h3><p class="muted">تحلیل سبک اورتودکس و ساوت‌پاو و انتخاب گارد مناسب تو.</p></div>
+      </div>
+      <div class="media-card" data-reveal>
+        <img src="{% static 'img/champion-belt.jpg' %}" alt="قهرمان کمربند را بالا می‌برد">
+        <div class="media-card__body"><span class="card__tag">هدف نهایی</span><h3>مسیر تا کمربند</h3><p class="muted">فاصله‌ات تا رکوردهای المپیک و برآورد زمان رسیدن، شفاف نشان داده می‌شود.</p></div>
+      </div>
     </div>
+  </div>
+</section>
+
+<section class="cta-band" style="background-image:linear-gradient(180deg,rgba(8,10,14,.35),rgba(8,10,14,.72)),url('{% static 'img/champion-walk.jpg' %}')">
+  <div class="wrap center">
+    <h2 class="grad-text">هر قهرمانی، روزی مبتدی بوده</h2>
+    <p class="lead" style="margin-inline:auto">راهت را از همین‌جا شروع کن؛ تست بده، برنامه بگیر و پیشرفتت را ببین.</p>
+    <a class="btn btn--primary" href="{% url 'register' %}">ثبت‌نام در آکادمی</a>
   </div>
 </section>
 

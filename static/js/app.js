@@ -16,6 +16,16 @@
   } else {
     reveals.forEach(function (el) { el.classList.add("in"); });
   }
+  /* safety net: reveal anything already inside the viewport (e.g. a tall window) */
+  function revealInView() {
+    var vh = window.innerHeight || 800;
+    reveals.forEach(function (el) {
+      if (el.classList.contains("in")) return;
+      var r = el.getBoundingClientRect();
+      if (r.top < vh - 30 && r.bottom > 0) el.classList.add("in");
+    });
+  }
+  window.addEventListener("load", function () { revealInView(); setTimeout(revealInView, 900); });
 
   /* count-up */
   function fa(n) { try { return Number(n).toLocaleString("fa-IR"); } catch (e) { return String(n); } }

@@ -367,3 +367,14 @@ body{
   .twin-layout{grid-template-columns:1fr}
   .twin-stats{grid-template-columns:repeat(2,1fr)}
 }
+
+/* gallery + cta band */
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.gallery .media-card{min-height:270px}
+.gallery .media-card img{transition:transform .5s ease}
+.gallery .media-card:hover img{transform:scale(1.06)}
+.cta-band{position:relative;padding:84px 0;background-size:cover;background-position:center 30%;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cta-band h2{font-size:clamp(26px,4vw,40px);font-weight:900}
+.cta-band p{color:#d5dde5;max-width:60ch;margin:10px auto 20px}
+@media(max-width:960px){.gallery{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.gallery{grid-template-columns:1fr}}
