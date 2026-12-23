@@ -1,0 +1,109 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}آکادمی و باشگاه بوکس آیرون{% endblock %}</title>
+<meta name="description" content="آکادمی و باشگاه تخصصی بوکس: ترم‌بندی، تست و ارزیابی، برنامهٔ تمرین و تغذیه با هوش مصنوعی، مقایسه با رکوردهای المپیک، کلاس‌ها، فروشگاه و محتوای تخصصی.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<header class="site-header" id="top">
+  <div class="wrap header-inner">
+    <a class="brand" href="{% url 'home' %}">
+      <span class="brand__mark">IR</span>
+      <span class="brand__text">آکادمی بوکس <b>آیرون</b></span>
+    </a>
+    <nav class="main-nav" id="mainNav">
+      <a href="{% url 'academy' %}">آکادمی و ترم‌ها</a>
+      <a href="{% url 'timetable' %}">کلاس‌ها و ثبت‌نام</a>
+      <a href="{% url 'compare' %}">مقایسه و مسیر</a>
+      <a href="{% url 'plans' %}">برنامهٔ تمرین و غذا</a>
+      <a href="{% url 'shop' %}">فروشگاه</a>
+      <a href="{% url 'articles' %}">مقالات</a>
+      <a href="{% url 'news' %}">اخبار</a>
+      <a href="{% url 'documents' %}">مستندات</a>
+      <a href="{% url 'feedback' %}">انتقاد و پیشنهاد</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn--line cart-link" href="{% url 'cart' %}">🛒 سبد</a>
+      {% if user.is_authenticated %}
+        <a class="btn btn--ghost" href="{% url 'dashboard' %}">داشبورد</a>
+        <a class="btn btn--line" href="{% url 'logout' %}">خروج</a>
+      {% else %}
+        <a class="btn btn--ghost" href="{% url 'login' %}">ورود</a>
+        <a class="btn btn--primary" href="{% url 'register' %}">ثبت‌نام</a>
+      {% endif %}
+      <button class="nav-toggle" id="navToggle" aria-label="منو">☰</button>
+    </div>
+  </div>
+</header>
+
+{% if messages %}
+<div class="wrap messages">
+  {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+</div>
+{% endif %}
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <div class="brand brand--footer"><span class="brand__mark">IR</span> آکادمی بوکس آیرون</div>
+      <p class="muted">باشگاه و آکادمی تخصصی بوکس؛ پرورش بوکسور بر پایهٔ یک طرح درس مدون، رصد پیشرفت و مقایسه با استانداردهای بین‌المللی.</p>
+    </div>
+    <div>
+      <h4>دسترسی سریع</h4>
+      <a href="{% url 'academy' %}">آکادمی و ترم‌ها</a>
+      <a href="{% url 'timetable' %}">تایم کلاس‌ها</a>
+      <a href="{% url 'plans' %}">برنامهٔ تمرین و غذا</a>
+      <a href="{% url 'compare' %}">مقایسه با المپیک</a>
+    </div>
+    <div>
+      <h4>محتوا</h4>
+      <a href="{% url 'articles' %}">مقالات علمی و تحلیلی</a>
+      <a href="{% url 'news' %}">اخبار بوکس</a>
+      <a href="{% url 'documents' %}">قوانین داوری</a>
+      <a href="{% url 'feedback' %}">انتقاد و پیشنهاد</a>
+    </div>
+    <div>
+      <h4>فروشگاه</h4>
+      <a href="{% url 'shop' %}">لوازم بوکس</a>
+      <a href="{% url 'cart' %}">سبد خرید</a>
+      <span class="muted small">پرداخت نمونه، بدون کسر وجه.</span>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© ۱۴۰۵ آکادمی بوکس آیرون — نمونهٔ نمایشی.</span>
+    <span class="muted small">طراحی و پیاده‌سازی: Roxana Khaleghi</span>
+  </div>
+</footer>
+
+<div class="chat-fab" id="chatFab" role="button" tabindex="0" aria-label="گفتگو با دستیار هوشمند">✨ مشاور هوش مصنوعی</div>
+<aside class="chat-panel" id="chatPanel" aria-hidden="true">
+  <div class="chat-head">
+    <b>دستیار آکادمی</b><span class="dot"></span>
+    <button class="chat-close" id="chatClose" aria-label="بستن">×</button>
+  </div>
+  <div class="chat-body" id="chatBody">
+    <div class="msg bot">سلام! دربارهٔ ترم‌ها، تست‌ها، تمرین، تغذیه، کلاس‌ها، رکورد المپیک و فروشگاه بپرسید.</div>
+  </div>
+  <div class="chat-quick" id="chatQuick">
+    <button data-q="ترم‌ها چطور کار می‌کنند؟">ترم‌ها</button>
+    <button data-q="برنامهٔ تمرین و غذا چطور ساخته می‌شود؟">برنامهٔ تمرین</button>
+    <button data-q="مقایسه با رکورد المپیک">رکورد المپیک</button>
+    <button data-q="تایم کلاس‌ها">کلاس‌ها</button>
+  </div>
+  <form class="chat-foot" id="chatForm">{% csrf_token %}
+    <input id="chatInput" placeholder="سؤالت را بنویس…" autocomplete="off">
+    <button type="submit">ارسال</button>
+  </form>
+</aside>
+
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

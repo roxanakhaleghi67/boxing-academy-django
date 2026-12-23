@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}داشبورد ورزشکار — آکادمی بوکس آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    {% if not boxer %}
+      <div class="card"><h2>پروفایل ورزشکار پیدا نشد</h2><p class="muted">برای دیدن داشبورد، ابتدا پروفایل ورزشکار بسازید.</p><a class="btn btn--primary" href="{% url 'register' %}">ساخت پروفایل</a></div>
+    {% else %}
+    <div class="split">
+      <div class="card" data-reveal>
+        <span class="card__tag">پروفایل ورزشکار</span>
+        <h2>{{ boxer.user }}</h2>
+        <div class="test-row"><span>شاخه</span><span class="val">{{ boxer.get_branch_display }}</span></div>
+        <div class="test-row"><span>ترم جاری</span><span class="val">{{ boxer.current_term|default:"—" }}</span></div>
+        <div class="test-row"><span>قد / وزن</span><span class="val">{{ boxer.height_cm|default:"—" }} cm / {{ boxer.weight_kg|default:"—" }} kg</span></div>
+        <div class="test-row"><span>وزن‌کلاس</span><span class="val">{{ boxer.weight_class|default:"—" }}</span></div>
+        <div class="test-row"><span>دست برتر</span><span class="val">{{ boxer.get_stance_display }}</span></div>
+        <div class="test-row"><span>مربی</span><span class="val">{{ boxer.coach|default:"—" }}</span></div>
+      </div>
+      <div class="card" data-reveal>
+        <span class="card__tag">نقاط قوت و ضعف</span>
+        <h3 style="color:var(--ok)">نقاط قوت</h3>
+        {% for s in strengths %}<span class="pill pill--ok">{{ s.test.name }} — {{ s.percent_of_intl }}٪</span> {% empty %}<span class="muted small">هنوز تستی ثبت نشده.</span>{% endfor %}
+        <h3 style="color:#f3a9b0;margin-top:16px">نیازمند توجه</h3>
+        {% for s in weaknesses %}<span class="pill pill--bad">{{ s.test.name }} — {{ s.percent_of_intl }}٪</span> {% empty %}<span class="muted small">—</span>{% endfor %}
+        <p class="muted small" style="margin-top:14px">درصدها نسبت به شاخص بین‌المللی هر تست محاسبه شده‌اند.</p>
+      </div>
+    </div>
+
+    <div class="section__head" style="margin-top:40px" data-reveal><div class="kicker">روند</div><h2>پیشرفت ترم‌ها</h2></div>
+    {% for row in terms_progress %}
+      <div class="bar-row" data-reveal>
+        <span>{{ row.term.code }} · {{ row.term.title }}</span>
+        <div class="bar"><span style="width:{% widthratio row.done row.total 100 %}%"></span></div>
+        <span class="muted small">{{ row.done }}/{{ row.total }}</span>
+      </div>
+    {% endfor %}
+
+    <div class="section__head" style="margin-top:40px" data-reveal><div class="kicker">نتایج</div><h2>جدول تست‌ها</h2></div>
+    <table class="table" data-reveal>
+      <thead><tr><th>ترم</th><th>تست</th><th>مقدار</th><th>نمره</th><th>نسبت به بین‌المللی</th><th>نسبت به المپیک</th><th>وضعیت</th></tr></thead>
+      <tbody>
+        {% for s in scores %}
+          <tr>
+            <td>{{ s.test.term.code }}</td>
+            <td>{{ s.test.name }}</td>
+            <td>{{ s.value }} {{ s.test.unit }}</td>
+            <td>{{ s.score }} / {{ s.test.max_score }}</td>
+            <td>{{ s.percent_of_intl }}٪</td>
+            <td>{{ s.percent_of_olympic }}٪</td>
+            <td><span class="pill {% if s.percent_of_intl >= 100 %}pill--ok{% elif s.percent_of_intl >= 60 %}pill--warn{% else %}pill--bad{% endif %}">{{ s.state }}</span></td>
+          </tr>
+        {% empty %}<tr><td colspan="7" class="muted">هنوز نتیجه‌ای ثبت نشده است.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+
+    <div class="split" style="margin-top:40px">
+      <div class="card" data-reveal>
+        <span class="card__tag">برنامهٔ تمرین</span>
+        {% if training %}
+          <h3>{{ training.title }}</h3>
+          <span class="pill {% if training.status == 'approved' %}pill--approved{% else %}pill--ai{% endif %}">{{ training.get_status_display }}</span>
+          <p class="muted" style="margin-top:10px">{{ training.summary }}</p>
+          <table class="table" style="margin-top:12px">
+            {% for d in training.days.all %}<tr><td>{{ d.day }}</td><td>{{ d.focus }}</td></tr>{% endfor %}
+          </table>
+        {% else %}<p class="muted">هنوز برنامه‌ای ساخته نشده است.</p>{% endif %}
+        <a class="btn btn--ghost" href="{% url 'plans' %}">مدیریت برنامه‌ها</a>
+      </div>
+      <div class="card" data-reveal>
+        <span class="card__tag">برنامهٔ غذایی</span>
+        {% if nutrition %}
+          <h3>{{ nutrition.title }}</h3>
+          <span class="pill {% if nutrition.status == 'approved' %}pill--approved{% else %}pill--ai{% endif %}">{{ nutrition.get_status_display }}</span>
+          <div class="test-row"><span>کالری</span><span class="val">{{ nutrition.kcal }}</span></div>
+          <div class="test-row"><span>پروتئین / کربوهیدرات / چربی</span><span class="val">{{ nutrition.protein_g }} / {{ nutrition.carbs_g }} / {{ nutrition.fat_g }} گرم</span></div>
+          {% for m in nutrition.meals.all %}<div class="test-row"><span>{{ m.name }}</span><span class="val">{{ m.kcal }} kcal</span></div>{% endfor %}
+        {% else %}<p class="muted">هنوز برنامهٔ غذایی ساخته نشده است.</p>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

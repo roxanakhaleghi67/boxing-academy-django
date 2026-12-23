@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}کلاس‌ها و ثبت‌نام — آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><div class="kicker">هفتهٔ تمرینی</div><h2>تایم کلاس‌ها و ثبت‌نام</h2>
+      <p>هر جلسه مربی، سطح و ظرفیت خودش را دارد؛ ظرفیت‌ها زنده به‌روز می‌شوند.</p></div>
+    {% for s in sessions %}
+      <div class="session {% if s.is_full %}is-full{% endif %}" data-reveal>
+        <div>
+          <b>{{ s.name }}</b>
+          <div class="session__meta">
+            <span>{{ s.get_weekday_display }}</span>
+            <span>{{ s.start_time|time:"H:i" }} تا {{ s.end_time|time:"H:i" }}</span>
+            <span>سطح: {{ s.level|default:"—" }}</span>
+            <span>مربی: {{ s.coach|default:"—" }}</span>
+            <span>ظرفیت: {{ s.taken }}/{{ s.capacity }}</span>
+          </div>
+        </div>
+        {% if s.is_full %}
+          <span class="pill pill--bad">تکمیل</span>
+        {% else %}
+          <form method="post" action="{% url 'enroll' s.id %}">{% csrf_token %}<button class="btn btn--sm btn--primary" type="submit">ثبت‌نام</button></form>
+        {% endif %}
+      </div>
+    {% empty %}<p class="muted">کلاسی ثبت نشده است.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

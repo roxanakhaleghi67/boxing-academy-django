@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }} — آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap prose">
+    <span class="card__tag">{{ article.get_kind_display }}</span>
+    <h1>{{ article.title }}</h1>
+    <p class="muted small">{{ article.published_at }} · {{ article.read_minutes }} دقیقه · {{ article.author }}</p>
+    <p>{{ article.summary }}</p>
+    <div>{{ article.body|linebreaks }}</div>
+    <a class="btn btn--ghost" href="{% url 'articles' %}">بازگشت به مقالات</a>
+  </div>
+</section>
+{% endblock %}

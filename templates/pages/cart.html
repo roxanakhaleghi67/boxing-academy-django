@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}سبد خرید — آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><h2>سبد خرید</h2></div>
+    {% if items %}
+      <table class="table">
+        <thead><tr><th>محصول</th><th>قیمت</th><th>تعداد</th><th>جمع</th><th></th></tr></thead>
+        <tbody>
+          {% for it in items %}
+            <tr><td>{{ it.product.name }}</td><td>{{ it.product.price }}</td><td>{{ it.qty }}</td><td>{{ it.line }}</td>
+              <td><a class="btn btn--sm btn--line" href="{% url 'remove_from_cart' it.product.id %}">حذف</a></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="card" style="margin-top:18px;display:flex;justify-content:space-between;align-items:center">
+        <b>مجموع: {{ total }} تومان</b>
+        <a class="btn btn--primary" href="{% url 'checkout' %}">ادامهٔ خرید</a>
+      </div>
+    {% else %}
+      <p class="muted">سبد خرید خالی است.</p><a class="btn btn--primary" href="{% url 'shop' %}">رفتن به فروشگاه</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

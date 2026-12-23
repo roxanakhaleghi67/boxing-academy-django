@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}آکادمی و باشگاه بوکس آیرون — پرورش بوکسور بر پایهٔ طرح درس{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">● آکادمی و باشگاه تخصصی بوکس</span>
+      <h1>بوکسور می‌سازیم، نه فقط تمرین می‌دهیم. <span class="accent">مسیر قهرمانی، شفاف و سنجیده.</span></h1>
+      <p class="lead">آکادمی آیرون یک کلاب تخصصی بوکس است: بر پایهٔ یک طرح درس مدون، هر بوکسور را در ده ترم پرورش می‌دهد، نتیجهٔ تست‌هایش را رصد می‌کند، برنامهٔ تمرین و غذایش را با هوش مصنوعی می‌سازد و با تأیید مربی به او می‌دهد، و مسیرش تا رکوردهای المپیک را نشان می‌دهد.</p>
+      <div class="hero-cta">
+        <a class="btn btn--primary" href="{% url 'register' %}">ثبت‌نام در آکادمی</a>
+        <a class="btn btn--ghost" href="{% url 'academy' %}">طرح درس و ترم‌ها</a>
+      </div>
+      <div class="hero-stats">
+        <div><b>10</b><span>ترم (۵ عمومی + ۵ تخصصی)</span></div>
+        <div><b>2</b><span>شاخهٔ همگانی و قهرمانی</span></div>
+        <div><b>100%</b><span>رصد نتایج و پیشرفت</span></div>
+      </div>
+    </div>
+    <aside class="hero-card">
+      <h3>در داشبورد هر بوکسور</h3>
+      <ul class="hero-list">
+        <li>نتایج همهٔ تست‌ها و نمرهٔ هر ترم</li>
+        <li>نمودار پیشرفت و نقاط قوت و ضعف</li>
+        <li>برنامهٔ تمرین و غذای تأییدشدهٔ مربی</li>
+        <li>مقایسه با شاخص‌های بین‌المللی و رکوردهای المپیک</li>
+        <li>فاصلهٔ هر المان و برآورد زمان رسیدن</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section__head" data-reveal>
+      <div class="kicker">چرا آیرون</div>
+      <h2>یک آکادمی، یک مسیر روشن</h2>
+      <p>همه‌چیز روی یک طرح درس مدون بنا شده است؛ نه سلیقه‌ای، نه پراکنده.</p>
+    </div>
+    <div class="grid grid-4">
+      <div class="card" data-reveal><div class="icon-badge">📚</div><h3>طرح درس مدون</h3><p class="muted">ده ترم پله‌پله، هر ترم تست‌ها و نمرهٔ مخصوص خودش.</p></div>
+      <div class="card" data-reveal><div class="icon-badge">📈</div><h3>رصد پیشرفت</h3><p class="muted">همهٔ نتایج ثبت می‌شود و روند رشد ورزشکار دیده می‌شود.</p></div>
+      <div class="card" data-reveal><div class="icon-badge">🤖</div><h3>تمرین و غذا با هوش مصنوعی</h3><p class="muted">پیش‌نویس هوشمند، ویرایش و تأیید نهایی با مربی.</p></div>
+      <div class="card" data-reveal><div class="icon-badge">🥇</div><h3>مسیر تا المپیک</h3><p class="muted">فاصله از استانداردهای بین‌المللی و برآورد زمان رسیدن.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--alt">
+  <div class="wrap">
+    <div class="section__head" data-reveal>
+      <div class="kicker">آکادمی</div>
+      <h2>ده ترم، دو شاخه</h2>
+      <p>پنج ترم عمومی برای ساخت پایه، و پنج ترم تخصصی برای انتخاب مسیر.</p>
+    </div>
+    <div class="grid grid-2">
+      <div class="card" data-reveal>
+        <span class="card__tag">ترم‌های عمومی</span>
+        <h3>ساخت پایهٔ جسمانی و تکنیکی</h3>
+        <p class="muted">آمادگی جسمانی، تکنیک پایه، کار پا و ضربات اصلی.</p>
+        {% for t in general_terms %}<div class="test-row"><span>{{ t.code }} · {{ t.title }}</span><span class="val">{{ t.tests.count }} تست</span></div>{% endfor %}
+      </div>
+      <div class="card" data-reveal>
+        <span class="card__tag">ترم‌های تخصصی</span>
+        <h3>انتخاب شاخه: همگانی یا قهرمانی</h3>
+        <p class="muted">در ترم‌های تخصصی، ورزشکار مسیر خود را انتخاب می‌کند.</p>
+        {% for t in special_terms %}<div class="test-row"><span>{{ t.code }} · {{ t.title }}</span><span class="val">{{ t.tests.count }} تست</span></div>{% endfor %}
+      </div>
+    </div>
+    <div style="margin-top:20px"><a class="btn btn--ghost" href="{% url 'academy' %}">جزئیات ترم‌ها و تست‌ها</a></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section__head" data-reveal>
+      <div class="kicker">استانداردها</div>
+      <h2>خودت را با بهترین‌ها مقایسه کن</h2>
+      <p>شاخص‌های آمادگی جسمانی عمومی و تخصصی و رکوردهای المپیک، در یک نگاه.</p>
+    </div>
+    <div class="grid grid-3">
+      {% for b in benchmarks %}
+        <div class="card" data-reveal>
+          <div class="icon-badge">🥊</div>
+          <h3>{{ b.title }}</h3>
+          <div class="test-row"><span>آماتور</span><span class="val">{{ b.amateur_standard }} {{ b.unit }}</span></div>
+          <div class="test-row"><span>نخبه</span><span class="val">{{ b.elite_standard }} {{ b.unit }}</span></div>
+          <div class="test-row"><span>رکورد المپیک (نمونه)</span><span class="val">{{ b.olympic_reference }} {{ b.unit }}</span></div>
+        </div>
+      {% endfor %}
+    </div>
+    <p class="muted small" style="margin-top:14px">اعداد این بخش نمونه‌اند و در نسخهٔ نهایی با منابع رسمی و به‌روز جایگزین می‌شوند.</p>
+  </div>
+</section>
+
+<section class="section section--alt">
+  <div class="wrap">
+    <div class="section__head" data-reveal><div class="kicker">تایم کلاس‌ها</div><h2>هفتهٔ تمرینی آکادمی</h2></div>
+    {% for s in sessions %}
+      <div class="session" data-reveal>
+        <div><b>{{ s.name }}</b>
+          <div class="session__meta"><span>{{ s.get_weekday_display }}</span><span>{{ s.start_time|time:"H:i" }} تا {{ s.end_time|time:"H:i" }}</span><span>{{ s.level }}</span></div>
+        </div>
+        <a class="btn btn--sm btn--ghost" href="{% url 'timetable' %}">جزئیات و ثبت‌نام</a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section__head" data-reveal><div class="kicker">فروشگاه</div><h2>لوازم تخصصی بوکس</h2></div>
+    <div class="grid grid-4">
+      {% for p in products %}
+        <div class="product" data-reveal>
+          <div class="product__media">{% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}">{% else %}🥊{% endif %}{% if p.discount_percent %}<span class="product__badge">{{ p.discount_percent }}٪ تخفیف</span>{% endif %}</div>
+          <div class="product__body">
+            <a class="product__title" href="{% url 'product' p.slug %}">{{ p.name }}</a>
+            <div class="price">{{ p.price }} تومان{% if p.old_price %}<s>{{ p.old_price }}</s>{% endif %}</div>
+            <div class="product__foot"><a class="btn btn--sm btn--primary" href="{% url 'add_to_cart' p.id %}">افزودن به سبد</a><a class="chip" href="{% url 'product' p.slug %}">جزئیات</a></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section--alt">
+  <div class="wrap">
+    <div class="grid grid-2">
+      <div>
+        <div class="section__head"><div class="kicker">مقالات</div><h2>علمی و تحلیلی</h2></div>
+        {% for a in articles %}
+          <div class="card article-card" data-reveal style="margin-bottom:14px">
+            <span class="card__tag">{{ a.get_kind_display }}</span>
+            <a href="{% url 'article' a.slug %}"><h3>{{ a.title }}</h3></a>
+            <p class="muted">{{ a.summary }}</p>
+            <div class="meta">{{ a.published_at }} · {{ a.read_minutes }} دقیقه</div>
+          </div>
+        {% endfor %}
+      </div>
+      <div>
+        <div class="section__head"><div class="kicker">اخبار</div><h2>اخبار بوکس</h2></div>
+        {% for n in news %}
+          <div class="news-item" data-reveal>
+            <time>{{ n.published_at|date:"Y/m/d" }}</time>
+            <div><b>{{ n.title }}</b>{% if n.source_name %}<div class="muted small">{{ n.source_name }}</div>{% endif %}</div>
+          </div>
+        {% endfor %}
+        <a class="btn btn--ghost" href="{% url 'news' %}">همهٔ اخبار</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap center">
+    <div class="section__head" style="margin-inline:auto">
+      <h2>مسیر قهرمانی از همین‌جا شروع می‌شود</h2>
+      <p>ثبت‌نام کن، تست بده، برنامه بگیر و پیشرفتت را ببین.</p>
+    </div>
+    <a class="btn btn--primary" href="{% url 'register' %}">ثبت‌نام در آکادمی</a>
+    <a class="btn btn--line" href="{% url 'feedback' %}">انتقاد و پیشنهاد</a>
+  </div>
+</section>
+{% endblock %}

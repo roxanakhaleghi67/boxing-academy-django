@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}طرح درس و ترم‌ها — آکادمی بوکس آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><div class="kicker">طرح درس</div><h2>ده ترم آکادمی</h2>
+      <p>پنج ترم عمومی برای ساخت پایه و پنج ترم تخصصی برای انتخاب مسیر همگانی یا قهرمانی. هر ترم تست‌های مخصوص خودش را دارد و نمرهٔ هر تست جدا محاسبه می‌شود.</p></div>
+    <div class="grid grid-2">
+      {% for term in terms %}
+        <div class="term kind-{% if term.kind == 'general' %}general{% else %}special{% endif %}" data-reveal>
+          <div class="term__code">{{ term.code }} · {{ term.get_kind_display }}</div>
+          <h3>{{ term.title }}</h3>
+          <p class="muted">{{ term.description }}</p>
+          {% for test in term.tests.all %}
+            <div class="test-row"><span>{{ test.name }}</span><span class="val">{{ test.unit }}{% if test.olympic_record %} · هدف المپیک {{ test.olympic_record }}{% endif %}</span></div>
+          {% empty %}<p class="muted small">تستی ثبت نشده است.</p>{% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

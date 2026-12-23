@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}فروشگاه لوازم بوکس — آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><div class="kicker">فروشگاه</div><h2>لوازم تخصصی بوکس</h2>
+      <p>دستکش، بانداژ، کیسه، محافظ و مکمل. پرداخت نمونه است و وجهی کسر نمی‌شود.</p></div>
+    <form class="searchbar" method="get">
+      <input name="q" value="{{ q }}" placeholder="جست‌وجوی محصول…">
+      <button class="btn btn--primary" type="submit">جست‌وجو</button>
+    </form>
+    <div class="chips">
+      <a class="chip {% if not cat %}is-active{% endif %}" href="{% url 'shop' %}">همه</a>
+      {% for c in categories %}<a class="chip {% if cat == c.slug %}is-active{% endif %}" href="?cat={{ c.slug }}">{{ c.name }}</a>{% endfor %}
+    </div>
+    <div class="grid grid-4">
+      {% for p in products %}
+        <div class="product" data-reveal>
+          <div class="product__media">{% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}">{% else %}🥊{% endif %}{% if p.discount_percent %}<span class="product__badge">{{ p.discount_percent }}٪ تخفیف</span>{% endif %}</div>
+          <div class="product__body">
+            <a class="product__title" href="{% url 'product' p.slug %}">{{ p.name }}</a>
+            <div class="muted small">{{ p.short }}</div>
+            <div class="price">{{ p.price }} تومان{% if p.old_price %}<s>{{ p.old_price }}</s>{% endif %}</div>
+            <div class="product__foot"><a class="btn btn--sm btn--primary" href="{% url 'add_to_cart' p.id %}">افزودن به سبد</a><a class="chip" href="{% url 'product' p.slug %}">جزئیات</a></div>
+          </div>
+        </div>
+      {% empty %}<p class="muted">محصولی پیدا نشد.</p>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

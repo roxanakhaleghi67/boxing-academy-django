@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — فروشگاه آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <p class="muted small"><a href="{% url 'home' %}">خانه</a> / <a href="{% url 'shop' %}">فروشگاه</a> / {{ product.name }}</p>
+    <div class="split" style="margin-top:14px">
+      <div class="card"><div class="product__media" style="height:340px;border-radius:12px">{% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }}">{% else %}🥊{% endif %}</div></div>
+      <div class="card">
+        <span class="card__tag">{{ product.category.name|default:"لوازم بوکس" }}</span>
+        <h2>{{ product.name }}</h2>
+        <div class="price" style="font-size:24px">{{ product.price }} تومان{% if product.old_price %}<s>{{ product.old_price }}</s>{% endif %}</div>
+        <p class="muted">{{ product.description }}</p>
+        <div class="test-row"><span>موجودی</span><span class="val">{{ product.stock }}</span></div>
+        <div class="test-row"><span>امتیاز</span><span class="val">{{ product.rating }} ★</span></div>
+        <div style="margin-top:16px;display:flex;gap:10px">
+          <a class="btn btn--primary" href="{% url 'add_to_cart' product.id %}">افزودن به سبد خرید</a>
+          <a class="btn btn--ghost" href="{% url 'cart' %}">مشاهدهٔ سبد</a>
+        </div>
+      </div>
+    </div>
+    {% if related %}
+      <div class="section__head" style="margin-top:40px"><h2>محصولات مرتبط</h2></div>
+      <div class="grid grid-4">
+        {% for p in related %}
+          <div class="product"><div class="product__media">{% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}">{% else %}🥊{% endif %}</div>
+            <div class="product__body"><a class="product__title" href="{% url 'product' p.slug %}">{{ p.name }}</a><div class="price">{{ p.price }} تومان</div></div></div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

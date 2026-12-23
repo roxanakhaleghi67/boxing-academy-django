@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}تسویه حساب — آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><h2>تسویه حساب</h2><p class="muted">این یک پرداخت نمونه است و وجهی کسر نمی‌شود.</p></div>
+    <form class="form" method="post">{% csrf_token %}
+      <label>نام و نام خانوادگی</label><input name="full_name" required>
+      <label>موبایل</label><input name="phone" required>
+      <label>یادداشت</label><textarea name="note"></textarea>
+      <p style="margin-top:16px"><b>مبلغ قابل پرداخت: {{ total }} تومان</b></p>
+      <button class="btn btn--primary" type="submit">پرداخت (نمایشی)</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

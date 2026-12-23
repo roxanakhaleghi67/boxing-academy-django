@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}انتقاد و پیشنهاد — آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><div class="kicker">صدای شما</div><h2>انتقاد و پیشنهاد</h2><p class="muted">پیام شما مستقیم به مدیر آکادمی می‌رسد.</p></div>
+    <form class="form" method="post">{% csrf_token %}
+      <label>نوع</label>
+      <select name="kind">
+        <option value="suggestion">پیشنهاد</option>
+        <option value="criticism">انتقاد</option>
+        <option value="report">گزارش مشکل</option>
+      </select>
+      <label>نام (اختیاری)</label><input name="name">
+      <label>ایمیل (اختیاری)</label><input type="email" name="email">
+      <label>متن</label><textarea name="message" required></textarea>
+      <div style="margin-top:16px"><button class="btn btn--primary" type="submit">ارسال</button></div>
+    </form>
+  </div>
+</section>
+{% endblock %}

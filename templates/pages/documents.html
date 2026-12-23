@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}مستندات و قوانین داوری — آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><div class="kicker">مستندات</div><h2>قوانین، مقررات و راهنماها</h2></div>
+    <div class="grid grid-3">
+      {% for d in docs %}
+        <div class="card" data-reveal>
+          <span class="card__tag">{{ d.get_kind_display }}</span>
+          <h3>{{ d.title }}</h3>
+          <p class="muted">{{ d.description }}</p>
+          {% if d.body %}<p class="small">{{ d.body|truncatewords:30 }}</p>{% endif %}
+          {% if d.url %}<a class="btn btn--sm btn--ghost" href="{{ d.url }}" target="_blank" rel="noopener">مشاهده</a>{% endif %}
+        </div>
+      {% empty %}<p class="muted">مستندی ثبت نشده است.</p>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

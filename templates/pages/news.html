@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}اخبار بوکس — آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><div class="kicker">به‌روز</div><h2>اخبار بوکس</h2><p class="muted">این بخش مستقیم از پنل مدیریت به‌روز می‌شود.</p></div>
+    {% for n in news %}
+      <div class="news-item" data-reveal>
+        <time>{{ n.published_at|date:"Y/m/d H:i" }}</time>
+        <div><b>{{ n.title }}</b><p class="muted">{{ n.body }}</p>{% if n.source_url %}<a class="chip" href="{{ n.source_url }}" target="_blank" rel="noopener">{{ n.source_name|default:"منبع" }}</a>{% endif %}</div>
+      </div>
+    {% empty %}<p class="muted">خبری ثبت نشده است.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

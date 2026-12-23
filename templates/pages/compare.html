@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}مقایسه با استانداردهای بین‌المللی و المپیک — آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><div class="kicker">مسیر پیشرفت</div><h2>کجای مسیر هستی؟</h2>
+      <p>شاخص‌های آمادگی جسمانی عمومی و تخصصی بوکسورهای بین‌المللی و رکوردهای المپیک، در یک جدول؛ به‌همراه فاصلهٔ تو تا هر رکورد و برآورد زمان رسیدن.</p></div>
+    <table class="table" data-reveal>
+      <thead><tr><th>شاخص</th><th>آماتور</th><th>نخبهٔ بین‌المللی</th><th>رکورد المپیک</th><th>واحد</th></tr></thead>
+      <tbody>
+        {% for b in benchmarks %}
+          <tr><td>{{ b.title }}</td><td>{{ b.amateur_standard|default:"—" }}</td><td>{{ b.elite_standard|default:"—" }}</td><td>{{ b.olympic_reference|default:"—" }}</td><td>{{ b.unit }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small" style="margin-top:12px">داده‌های این جدول نمونه‌اند و در نسخهٔ نهایی با منابع رسمی (کمیتهٔ المپیک و فدراسیون) جایگزین می‌شوند.</p>
+
+    {% if boxer %}
+      <div class="section__head" style="margin-top:40px" data-reveal><div class="kicker">وضعیت تو</div><h2>فاصله و مسیر رسیدن</h2></div>
+      <table class="table" data-reveal>
+        <thead><tr><th>تست</th><th>مقدار تو</th><th>نسبت به المپیک</th><th>فاصله تا رکورد</th><th>برآورد زمان رسیدن</th></tr></thead>
+        <tbody>
+          {% for s in scores %}
+            <tr>
+              <td>{{ s.test.name }}</td>
+              <td>{{ s.value }} {{ s.test.unit }}</td>
+              <td>{{ s.percent_of_olympic }}٪</td>
+              <td>{{ s.gap_to_olympic|default:"—" }}</td>
+              <td>{% if s.eta_months %}{{ s.eta_months }} ماه (تقریبی){% else %}رسیده‌ای{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="muted small" style="margin-top:12px">برآورد زمان بر پایهٔ روند پیشرفت میانگین محاسبه می‌شود و قطعی نیست؛ مربی آن را اصلاح می‌کند.</p>
+    {% else %}
+      <p class="muted" style="margin-top:20px">برای دیدن وضعیت خودت، <a href="{% url 'login' %}">وارد شو</a> یا <a href="{% url 'register' %}">ثبت‌نام کن</a>.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

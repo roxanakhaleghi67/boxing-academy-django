@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}ثبت‌نام — آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><div class="kicker">شروع مسیر</div><h2>ثبت‌نام در آکادمی</h2></div>
+    <form class="form" method="post">{% csrf_token %}
+      {% for field in form %}
+        <label>{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="helptext">{{ field.help_text }}</div>{% endif %}
+        {% if field.errors %}<div class="helptext" style="color:#f3a9b0">{{ field.errors|striptags }}</div>{% endif %}
+      {% endfor %}
+      <div style="margin-top:16px"><button class="btn btn--primary" type="submit">ساخت حساب و پروفایل ورزشکار</button></div>
+    </form>
+  </div>
+</section>
+{% endblock %}
