@@ -4,19 +4,26 @@
 <meta charset="utf-8">
 <script>document.documentElement.classList.add("js");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}آکادمی و باشگاه بوکس آیرون{% endblock %}</title>
+<title>{% block title %}باشگاه بوکس خالقی{% endblock %}</title>
 <meta name="description" content="آکادمی و باشگاه تخصصی بوکس: ترم‌بندی، تست و ارزیابی، برنامهٔ تمرین و تغذیه با هوش مصنوعی، مقایسه با رکوردهای المپیک، کلاس‌ها، فروشگاه و محتوای تخصصی.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'css/style.css' %}">
+<link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+<meta name="theme-color" content="#c1121f">
+<link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="بوکس خالقی">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
 <header class="site-header" id="top">
   <div class="wrap header-inner">
     <a class="brand" href="{% url 'home' %}">
-      <span class="brand__mark">IR</span>
-      <span class="brand__text">آکادمی بوکس <b>آیرون</b></span>
+      <span class="brand__mark">KBC</span>
+      <span class="brand__text">باشگاه بوکس <b>خالقی</b></span>
     </a>
     <nav class="main-nav" id="mainNav">
       <a href="{% url 'academy' %}">آکادمی و ترم‌ها</a>
@@ -35,6 +42,7 @@
       <a class="btn btn--line cart-link" href="{% url 'cart' %}">🛒 سبد</a>
       {% if user.is_authenticated %}
         <a class="btn btn--ghost" href="{% url 'dashboard' %}">داشبورد</a>
+        {% if user.is_staff %}<a class="btn btn--line" href="/admin/">پنل مدیریت</a>{% endif %}
         <a class="btn btn--line" href="{% url 'logout' %}">خروج</a>
       {% else %}
         <a class="btn btn--ghost" href="{% url 'login' %}">ورود</a>
@@ -56,7 +64,7 @@
 <footer class="site-footer">
   <div class="wrap footer-grid">
     <div>
-      <div class="brand brand--footer"><span class="brand__mark">IR</span> آکادمی بوکس آیرون</div>
+      <div class="brand brand--footer"><span class="brand__mark">KBC</span> باشگاه بوکس خالقی</div>
       <p class="muted">باشگاه و آکادمی تخصصی بوکس؛ پرورش بوکسور بر پایهٔ یک طرح درس مدون، رصد پیشرفت و مقایسه با استانداردهای بین‌المللی.</p>
     </div>
     <div>
@@ -82,11 +90,12 @@
     </div>
   </div>
   <div class="wrap footer-bottom">
-    <span>© ۱۴۰۵ آکادمی بوکس آیرون — نمونهٔ نمایشی.</span>
+    <span>© ۱۴۰۵ آکادمی بوکس خالقی — نمونهٔ نمایشی.</span>
     <span class="muted small">طراحی و پیاده‌سازی: Roxana Khaleghi</span>
   </div>
 </footer>
 
+<button class="pwa-install" id="pwaInstall" hidden>📲 نصب اپ روی گوشی</button>
 <div class="chat-fab" id="chatFab" role="button" tabindex="0" aria-label="گفتگو با دستیار هوشمند">✨ مشاور هوش مصنوعی</div>
 <aside class="chat-panel" id="chatPanel" aria-hidden="true">
   <div class="chat-head">

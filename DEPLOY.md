@@ -1,4 +1,4 @@
-# راه‌اندازی و انتشار — آکادمی بوکس آیرون (جنگو)
+# راه‌اندازی و انتشار — آکادمی بوکس خالقی (جنگو)
 
 این سند سه راه دارد: اجرای محلی، اجرای واقعی روی VPS با دامنه، و یک لینک عمومی سریع بدون سرور.
 
@@ -56,7 +56,7 @@ python manage.py createsuperuser
 
 ```ini
 [Unit]
-Description=Iron Boxing Academy
+Description=Khaleghi Boxing Club
 After=network.target
 
 [Service]

@@ -1,4 +1,4 @@
-/* ================= آکادمی بوکس آیرون — Iron Boxing Academy =================
+/* ================= آکادمی بوکس خالقی — Khaleghi Boxing Club =================
    رنگ‌مایهٔ بوکس: مشکی و فولادی (قدرت و انضباط)، قرمز خون (مبارزه)، طلایی (قهرمانی). */
 
 :root{
@@ -378,3 +378,45 @@ body{
 .cta-band p{color:#d5dde5;max-width:60ch;margin:10px auto 20px}
 @media(max-width:960px){.gallery{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){.gallery{grid-template-columns:1fr}}
+
+/* ================= mobile + PWA install ================= */
+.brand__mark{font-size:14px;letter-spacing:.2px}
+.pwa-install{
+  position:fixed;inset-inline-end:22px;bottom:22px;z-index:80;cursor:pointer;
+  display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;border:0;
+  font-family:inherit;font-weight:800;font-size:14px;color:#1a1405;
+  background:linear-gradient(135deg,var(--gold),var(--gold-2));box-shadow:0 16px 40px rgba(232,193,91,.35);transition:.2s
+}
+.pwa-install:hover{transform:translateY(-3px)}
+.pwa-install[hidden]{display:none}
+
+@media(max-width:720px){
+  body{overflow-x:hidden}
+  .wrap{padding-inline:14px}
+  .header-inner{gap:8px}
+  .main-nav{padding:10px}
+  .main-nav a{padding:11px 12px;font-size:15px;border-radius:8px}
+  .hero{padding:46px 0 38px}
+  .hero h1{font-size:26px;letter-spacing:0}
+  .hero p.lead{font-size:15px}
+  .hero-media img{min-height:280px;height:auto}
+  .hero-stats{gap:18px;margin-top:20px}
+  .hero-stats b{font-size:22px}
+  .section{padding:44px 0}
+  .section__head h2{font-size:23px}
+  .grid,.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+  .gallery{grid-template-columns:1fr}
+  .twin-stage{height:300px}
+  .twin-stats{grid-template-columns:repeat(2,1fr)}
+  .table{display:block;overflow-x:auto;white-space:nowrap;border-radius:12px;-webkit-overflow-scrolling:touch}
+  .table th,.table td{padding:9px 10px;font-size:13px}
+  .news-item{grid-template-columns:1fr;gap:6px}
+  .session{flex-direction:column;align-items:stretch}
+  .bar-row{grid-template-columns:104px 1fr 44px;gap:8px;font-size:13px}
+  .cta-band{padding:56px 0}
+  .chat-fab{inset-inline-start:14px;bottom:14px;padding:11px 15px;font-size:13px}
+  .pwa-install{inset-inline-end:14px;bottom:14px;padding:11px 15px;font-size:13px}
+  .chat-panel{inset-inline-start:10px;width:min(360px,94vw);bottom:76px}
+  .footer-grid{grid-template-columns:1fr;gap:16px}
+  .footer-bottom{flex-direction:column;text-align:center;gap:6px}
+}

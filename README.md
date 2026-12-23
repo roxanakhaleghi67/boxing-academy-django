@@ -1,4 +1,4 @@
-# Iron Boxing Academy — Django Web Application
+# Khaleghi Boxing Club — Django Web Application
 
 [![Django](https://img.shields.io/badge/Django-6.x-0C4B33)](https://www.djangoproject.com/)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB)](https://www.python.org/)
@@ -108,3 +108,8 @@ Released under the **MIT License**.
 - **Digital twin.** Each athlete gets a live model from their tests and connected phone/watch, with what-if scenarios, a neon 3D view and critical-state alerts.
 - **Channels.** An athlete links their profile to a Telegram bot (link code) or WhatsApp, talks to the assistant there, and receives alerts.
 - **External profiles.** Championship and federation profile links live on the athlete page.
+
+## Admin panel and mobile app (PWA)
+
+- The Django admin at **`/admin/`** manages every part of the site (users, terms, tests, scores, plans, classes, shop, content, digital twin, alerts, chat logs). See [ADMIN-GUIDE.md](ADMIN-GUIDE.md).
+- The site is a **PWA**: it installs on a phone from the browser ("Add to Home Screen"), has an app icon and an offline shell. Install works over HTTPS, so it is ready for the VPS domain.
