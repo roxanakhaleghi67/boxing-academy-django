@@ -12,6 +12,8 @@ from schedule.models import ClassSession
 from shop.models import Category, Product
 from training.models import TrainingPlan, NutritionPlan
 from training.services import generate_plans
+from twin.models import Alert, ChannelLink, Device, ExternalProfile, TwinSnapshot, WhatIfScenario
+from twin import services as twin_services
 
 TERMS = [
     ("G1", "پایه و آمادگی عمومی", "general", [
@@ -120,6 +122,9 @@ class Command(BaseCommand):
         Article.objects.all().delete(); NewsItem.objects.all().delete()
         Document.objects.all().delete(); Feedback.objects.all().delete()
         TrainingPlan.objects.all().delete(); NutritionPlan.objects.all().delete()
+        Alert.objects.all().delete(); TwinSnapshot.objects.all().delete()
+        WhatIfScenario.objects.all().delete(); Device.objects.all().delete()
+        ChannelLink.objects.all().delete(); ExternalProfile.objects.all().delete()
 
         # terms + tests
         tests = []
@@ -163,8 +168,52 @@ class Command(BaseCommand):
                                          date=today - timedelta(days=(3 - step) * 30),
                                          value=Decimal(str(round(val, 2))))
 
-        # plans
+        # plans: one approved (visible to the athlete) + one fresh AI draft (coach review)
         generate_plans(boxer)
+        for tp in TrainingPlan.objects.filter(boxer=boxer):
+            tp.status = TrainingPlan.Status.APPROVED; tp.coach = coach
+            tp.coach_note = "روز چهارشنبه شدت را کم کن و روی کار پا تمرکز کن."
+            tp.approved_at = timezone.now(); tp.save()
+        for np in NutritionPlan.objects.filter(boxer=boxer):
+            np.status = TrainingPlan.Status.APPROVED; np.coach = coach
+            np.coach_note = "پروتئین را حفظ کن و آب کافی بنوش."
+            np.approved_at = timezone.now(); np.save()
+        generate_plans(boxer)  # leaves a new AI draft waiting for the coach
+
+        # digital twin: devices, channels, external profiles, a snapshot and a sample scenario
+        Device.objects.create(boxer=boxer, kind="phone", name="گوشی آرش", provider="Samsung",
+                              is_connected=True, battery_pct=76, last_sync=timezone.now())
+        Device.objects.create(boxer=boxer, kind="watch", name="ساعت هوشمند", provider="Garmin",
+                              is_connected=True, battery_pct=54, last_sync=timezone.now())
+        ChannelLink.objects.create(boxer=boxer, channel="telegram", handle="@arash", code="DEMO01",
+                                   is_verified=True, external_id="demo-boxer-telegram", verified_at=timezone.now())
+        ChannelLink.objects.create(boxer=boxer, channel="whatsapp", handle="09120000000", code="DEMO02")
+        ExternalProfile.objects.create(boxer=boxer, platform="championship", title="پروفایل سامانهٔ قهرمانی",
+                                       url="https://example.com/championship/arash", is_verified=True)
+        ExternalProfile.objects.create(boxer=boxer, platform="federation", title="پروفایل فدراسیون بوکس",
+                                       url="https://example.com/federation/arash", is_verified=True)
+        snap = twin_services.build_snapshot(boxer, source="seed", note="وضعیت نمونه")
+        twin_services.check_alerts(boxer, snap)
+        params = {"sleep_h": 8.5, "intensity": 10, "kcal_delta": 200, "weight_cut": 1, "rest_days": 1}
+        WhatIfScenario.objects.create(boxer=boxer, name="خواب بهتر + کاهش وزن آرام",
+                                      params=params, result=twin_services.simulate(boxer, params))
+
+        # a second athlete in the warning zone, to show alerts and the coach dashboard
+        sara_user, _ = User.objects.get_or_create(username="sara", defaults={"role": "boxer", "display_name": "سارا محمدی"})
+        sara_user.role = "boxer"; sara_user.display_name = "سارا محمدی"; sara_user.set_password("demo12345"); sara_user.save()
+        sara, _ = BoxerProfile.objects.get_or_create(user=sara_user, defaults={
+            "height_cm": 168, "weight_kg": Decimal("60.0"), "branch": "general",
+            "weight_class": "۶۰ کیلوگرم", "city": "تهران", "coach": coach,
+        })
+        sara.branch = "general"; sara.coach = coach; sara.current_term = Term.objects.get(code="G3"); sara.save()
+        for t in tests[:6]:
+            ref = float(t.olympic_record or t.intl_standard or 1)
+            val = ref * 0.42 if t.direction == "higher" else ref / 0.42
+            TestScore.objects.create(boxer=sara, test=t, date=today, value=Decimal(str(round(val, 2))))
+        ChannelLink.objects.create(boxer=sara, channel="telegram", handle="@sara", code="DEMO03",
+                                   is_verified=True, external_id="demo-sara-telegram", verified_at=timezone.now())
+        snap2 = twin_services.build_snapshot(sara, source="seed", note="وضعیت نمونهٔ هشدار")
+        twin_services.check_alerts(sara, snap2)
 
         # classes
         for name, wd, sh, eh, level, cap in [

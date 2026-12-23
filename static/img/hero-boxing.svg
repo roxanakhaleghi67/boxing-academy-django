@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" role="img" aria-label="تصویرسازی بوکس با چراغ نئون">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c1118"/><stop offset="1" stop-color="#141a22"/>
+    </linearGradient>
+    <radialGradient id="redglow" cx="78%" cy="25%" r="55%">
+      <stop offset="0" stop-color="#d11a2a" stop-opacity=".65"/><stop offset="1" stop-color="#d11a2a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="tealglow" cx="15%" cy="80%" r="55%">
+      <stop offset="0" stop-color="#2ee6c8" stop-opacity=".5"/><stop offset="1" stop-color="#2ee6c8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glove" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff4458"/><stop offset=".55" stop-color="#c1121f"/><stop offset="1" stop-color="#7a0a13"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffd979"/><stop offset="1" stop-color="#d9a531"/>
+    </linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <rect width="1200" height="760" fill="url(#bg)"/>
+  <rect width="1200" height="760" fill="url(#redglow)"/>
+  <rect width="1200" height="760" fill="url(#tealglow)"/>
+  <g opacity=".55" stroke="url(#gold)" stroke-width="6" stroke-linecap="round">
+    <line x1="60" y1="250" x2="1140" y2="250"/>
+    <line x1="60" y1="300" x2="1140" y2="300"/>
+    <line x1="60" y1="350" x2="1140" y2="350"/>
+  </g>
+  <g opacity=".22" stroke="#2ee6c8" stroke-width="3" stroke-linecap="round">
+    <line x1="90" y1="150" x2="360" y2="150"/>
+    <line x1="150" y1="470" x2="470" y2="470"/>
+    <line x1="700" y1="620" x2="1080" y2="620"/>
+  </g>
+  <g filter="url(#soft)" opacity=".5">
+    <circle cx="820" cy="360" r="180" fill="#2ee6c8" opacity=".16"/>
+    <circle cx="820" cy="360" r="120" fill="#ff4458" opacity=".2"/>
+  </g>
+  <g transform="translate(820 360)">
+    <circle r="235" fill="none" stroke="#2ee6c8" stroke-width="2" stroke-dasharray="10 16" opacity=".5"/>
+    <circle r="205" fill="none" stroke="#e8c15b" stroke-width="2" opacity=".35"/>
+    <g transform="rotate(-18)">
+      <rect x="-118" y="-150" width="236" height="120" rx="34" fill="url(#glove)" stroke="#ff8a99" stroke-width="3"/>
+      <ellipse cx="0" cy="-30" rx="150" ry="128" fill="url(#glove)" stroke="#ff8a99" stroke-width="3"/>
+      <ellipse cx="-118" cy="18" rx="62" ry="70" fill="url(#glove)" stroke="#ff8a99" stroke-width="3"/>
+      <rect x="-96" y="84" width="192" height="116" rx="26" fill="#5c0810" stroke="#c1121f" stroke-width="3"/>
+      <rect x="-96" y="96" width="192" height="26" rx="13" fill="url(#gold)" opacity=".9"/>
+      <ellipse cx="-30" cy="-58" rx="70" ry="42" fill="#ffffff" opacity=".14"/>
+      <path d="M-96 -20 q96 -60 192 0" fill="none" stroke="#7a0a13" stroke-width="4" opacity=".6"/>
+    </g>
+  </g>
+  <g fill="#9ff7e8" opacity=".8">
+    <circle cx="230" cy="210" r="4"/><circle cx="330" cy="600" r="5"/>
+    <circle cx="1080" cy="180" r="4"/><circle cx="980" cy="560" r="6"/>
+    <circle cx="520" cy="120" r="3"/><circle cx="640" cy="700" r="4"/>
+  </g>
+  <g stroke="#2ee6c8" stroke-width="4" stroke-linecap="round" opacity=".7">
+    <line x1="520" y1="380" x2="640" y2="380"/>
+    <line x1="560" y1="420" x2="700" y2="420"/>
+    <line x1="600" y1="460" x2="680" y2="460"/>
+  </g>
+</svg>

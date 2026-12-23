@@ -101,3 +101,10 @@ Released under the **MIT License**.
 ## Author
 
 **Roxana Khaleghi** — [github.com/roxanakhaleghi67](https://github.com/roxanakhaleghi67)
+
+## Coach-centric plans and the digital twin
+
+- **AI draft, coach decides.** Only a coach can generate a plan; the coach adds a comment and approves it. The athlete sees a plan only after approval (otherwise only the coach sees it).
+- **Digital twin.** Each athlete gets a live model from their tests and connected phone/watch, with what-if scenarios, a neon 3D view and critical-state alerts.
+- **Channels.** An athlete links their profile to a Telegram bot (link code) or WhatsApp, talks to the assistant there, and receives alerts.
+- **External profiles.** Championship and federation profile links live on the athlete page.

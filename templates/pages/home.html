@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}آکادمی و باشگاه بوکس آیرون — پرورش بوکسور بر پایهٔ طرح درس{% endblock %}
 {% block content %}
-<section class="hero">
+<section class="hero hero--media">
   <div class="wrap hero-grid">
     <div>
       <span class="eyebrow">● آکادمی و باشگاه تخصصی بوکس</span>
@@ -17,16 +18,32 @@
         <div><b>100%</b><span>رصد نتایج و پیشرفت</span></div>
       </div>
     </div>
-    <aside class="hero-card">
+    <div class="hero-media" data-reveal>
+      <div class="float-tags">
+        <span class="tag-float" style="top:14px;inset-inline-start:16px">🥊 ۱۰ ترم مدون</span>
+        <span class="tag-float tag-float--alt" style="top:66px;inset-inline-end:14px">🥇 مسیر المپیک</span>
+        <span class="tag-float tag-float--red" style="bottom:86px;inset-inline-start:18px">🤖 برنامه با هوش مصنوعی</span>
+        <span class="tag-float" style="bottom:28px;inset-inline-end:20px">⌚ اتصال به ساعت هوشمند</span>
+      </div>
+      <img src="{% static 'img/hero-ring.jpg' %}" width="460" height="667" alt="مبارزهٔ بوکس در رینگ زیر نور صحنه">
+      <div class="hero-media__badge"><span class="pulse-dot"></span> دوقلوی دیجیتال ورزشکار، زنده و در حال پایش</div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--bright">
+  <div class="wrap">
+    <div class="card hero-card" data-reveal>
       <h3>در داشبورد هر بوکسور</h3>
       <ul class="hero-list">
         <li>نتایج همهٔ تست‌ها و نمرهٔ هر ترم</li>
         <li>نمودار پیشرفت و نقاط قوت و ضعف</li>
         <li>برنامهٔ تمرین و غذای تأییدشدهٔ مربی</li>
         <li>مقایسه با شاخص‌های بین‌المللی و رکوردهای المپیک</li>
-        <li>فاصلهٔ هر المان و برآورد زمان رسیدن</li>
+        <li>دوقلوی دیجیتال، اتصال به گوشی و ساعت هوشمند</li>
+        <li>چت با دستیار در سایت و تلگرام/واتساپ</li>
       </ul>
-    </aside>
+    </div>
   </div>
 </section>
 
@@ -43,6 +60,35 @@
       <div class="card" data-reveal><div class="icon-badge">🤖</div><h3>تمرین و غذا با هوش مصنوعی</h3><p class="muted">پیش‌نویس هوشمند، ویرایش و تأیید نهایی با مربی.</p></div>
       <div class="card" data-reveal><div class="icon-badge">🥇</div><h3>مسیر تا المپیک</h3><p class="muted">فاصله از استانداردهای بین‌المللی و برآورد زمان رسیدن.</p></div>
     </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="grid grid-2">
+      <div class="media-card" data-reveal>
+        <img src="{% static 'img/bag-punch.jpg' %}" width="736" height="1308" alt="مشت به کیسهٔ بوکس">
+        <div class="media-card__body"><span class="card__tag">تمرکز و قدرت</span><h3>هر ضربه، یک اندازه‌گیری</h3><p class="muted">توان و دقت ضربه ثبت و با استانداردهای بین‌المللی مقایسه می‌شود.</p></div>
+      </div>
+      <div class="media-card" data-reveal>
+        <img src="{% static 'img/guard.jpg' %}" width="736" height="1308" alt="گارد و دفاع بوکسور">
+        <div class="media-card__body"><span class="card__tag">تکنیک و دفاع</span><h3>مسیر قهرمانی، پله‌پله</h3><p class="muted">از ترم عمومی تا ترم قهرمانی، با تست و نمرهٔ هر ترم.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section__head" data-reveal><div class="kicker">دوقلوی دیجیتال</div><h2>وضعیت زنده، پیش‌بینی و اتصال به گوشی و ساعت</h2>
+      <p>هر ورزشکار می‌تواند از تست‌ها، گوشی و ساعت هوشمندش یک مدل زنده بسازد، سناریوهای «چه می‌شود اگر» را امتحان کند و هشدار بگیرد.</p></div>
+    <div class="grid grid-3">
+      <div class="card" data-reveal><div class="icon-badge">⌚</div><h3>اتصال گوشی و ساعت هوشمند</h3><p class="muted">وضعیت زنده و دادهٔ تمرین از گوشی و ساعت به پروفایل ورزشکار می‌رسد.</p></div>
+      <div class="card" data-reveal><div class="icon-badge">🧠</div><h3>دوقلوی دیجیتال و پیش‌بینی</h3><p class="muted">مدل نئونی سه‌بعدی از وضعیت ورزشکار و آزمایش سناریوهای مختلف.</p></div>
+      <div class="card" data-reveal><div class="icon-badge">🚨</div><h3>هشدار بحرانی</h3><p class="muted">نزدیک شدن به وضعیت بحرانی، هشدار در سایت و تلگرام/واتساپ برای ورزشکار و مربی.</p></div>
+    </div>
+    <div style="margin-top:20px"><a class="btn btn--primary" href="{% url 'lab' %}">آزمایشگاه دوقلوی دیجیتال</a>
+      <a class="btn btn--ghost" href="{% url 'compare' %}">مقایسه با رکوردهای المپیک</a></div>
   </div>
 </section>
 

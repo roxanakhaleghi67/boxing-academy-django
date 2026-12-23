@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "shop",
     "content",
     "chat",
+    "twin",
 ]
 
 MIDDLEWARE = [
@@ -99,3 +100,11 @@ LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 AI_TIMEOUT = int(os.environ.get("AI_TIMEOUT", "30"))
 AI_CHAT_TIMEOUT = int(os.environ.get("AI_CHAT_TIMEOUT", "8"))
 AI_RAG_TOPK = int(os.environ.get("AI_RAG_TOPK", "4"))
+
+# ---- Messaging integrations (stay off until a token is set) ----
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_BOT_USERNAME = os.environ.get("TELEGRAM_BOT_USERNAME", "")
+WHATSAPP_TOKEN = os.environ.get("WHATSAPP_TOKEN", "")
+WHATSAPP_PHONE_ID = os.environ.get("WHATSAPP_PHONE_ID", "")
+WHATSAPP_NUMBER = os.environ.get("WHATSAPP_NUMBER", "")
+SITE_BASE_URL = os.environ.get("SITE_BASE_URL", "http://127.0.0.1:8009")

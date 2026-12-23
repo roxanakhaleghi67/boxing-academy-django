@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}دوقلوی دیجیتال — آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head">
+      <div class="kicker">آزمایشگاه ورزشکار</div>
+      <h2>دوقلوی دیجیتال تو</h2>
+      <p>از تست‌ها، گوشی و ساعت هوشمندِ تو یک مدل زنده ساخته می‌شود؛ می‌توانی سناریوهای «چه می‌شود اگر» را روی خودت امتحان کنی و نتیجه را ببینی.</p>
+    </div>
+
+    <div class="twin-layout">
+      <div class="card twin-stage-card" data-reveal>
+        <div class="twin-head">
+          <span class="pill pill--{{ twin.level }}">وضعیت: {{ twin.level_fa }}</span>
+          <span class="muted small">منبع: {{ twin.source }}{% if twin.when %} · {{ twin.when|date:"Y/m/d H:i" }}{% endif %}</span>
+        </div>
+        <div id="twinStage" class="twin-stage" data-level="{{ twin.level }}"></div>
+        <form method="post" action="{% url 'twin_refresh' %}">{% csrf_token %}
+          <button class="btn btn--ghost btn--sm" type="submit">به‌روزرسانی وضعیت</button>
+        </form>
+      </div>
+
+      <div class="card" data-reveal>
+        <span class="card__tag">شاخص‌های زنده</span>
+        <div class="twin-stats">
+          <div class="twin-stat"><b data-count="{{ twin.readiness }}"></b><span>آمادگی</span></div>
+          <div class="twin-stat"><b data-count="{{ twin.fatigue }}"></b><span>خستگی</span></div>
+          <div class="twin-stat"><b data-count="{{ twin.recovery }}"></b><span>ریکاوری</span></div>
+          <div class="twin-stat"><b data-count="{{ twin.load }}"></b><span>بار تمرین</span></div>
+        </div>
+        <div class="test-row"><span>ضربان استراحت</span><span class="val">{{ twin.resting_hr|default:"—" }} bpm</span></div>
+        <div class="test-row"><span>خواب</span><span class="val">{{ twin.sleep_h|default:"—" }} ساعت</span></div>
+        <div class="test-row"><span>HRV</span><span class="val">{{ twin.hrv|default:"—" }}</span></div>
+        <div class="bars" style="margin-top:14px">
+          <div class="bar-row"><span>قدرت</span><div class="bar"><span style="width:{{ twin.power }}%"></span></div><span class="muted small">{{ twin.power }}</span></div>
+          <div class="bar-row"><span>سرعت</span><div class="bar"><span style="width:{{ twin.speed }}%"></span></div><span class="muted small">{{ twin.speed }}</span></div>
+          <div class="bar-row"><span>استقامت</span><div class="bar"><span style="width:{{ twin.endurance }}%"></span></div><span class="muted small">{{ twin.endurance }}</span></div>
+          <div class="bar-row"><span>تکنیک</span><div class="bar"><span style="width:{{ twin.technique }}%"></span></div><span class="muted small">{{ twin.technique }}</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section__head" style="margin-top:44px"><div class="kicker">آزمایش</div><h2>سناریوی «چه می‌شود اگر»</h2>
+      <p>مقادیر را تغییر بده و ببین دوقلوی دیجیتال چه پیش‌بینی‌ای برای آمادگی، خستگی و عملکردت می‌کند.</p></div>
+    <div class="split">
+      <form class="card form" method="post" action="{% url 'twin_simulate' %}" data-reveal>{% csrf_token %}
+        <label>نام سناریو</label>
+        <input name="name" placeholder="مثلاً: دو هفته کاهش وزن" value="سناریوی من">
+        <label>خواب شبانه (ساعت): <output id="sleepOut">7.5</output></label>
+        <input type="range" name="sleep_h" min="4" max="10" step="0.5" value="7.5" oninput="document.getElementById('sleepOut').value=this.value">
+        <label>افزایش شدت تمرین (٪): <output id="intOut">0</output></label>
+        <input type="range" name="intensity" min="0" max="40" step="5" value="0" oninput="document.getElementById('intOut').value=this.value">
+        <label>تغییر کالری روزانه: <output id="kcalOut">0</output></label>
+        <input type="range" name="kcal_delta" min="-600" max="600" step="100" value="0" oninput="document.getElementById('kcalOut').value=this.value">
+        <label>کاهش وزن این دوره (کیلوگرم): <output id="cutOut">0</output></label>
+        <input type="range" name="weight_cut" min="0" max="6" step="0.5" value="0" oninput="document.getElementById('cutOut').value=this.value">
+        <label>روزهای ریکاوری بیشتر: <output id="restOut">0</output></label>
+        <input type="range" name="rest_days" min="0" max="3" step="1" value="0" oninput="document.getElementById('restOut').value=this.value">
+        <button class="btn btn--primary" type="submit" style="margin-top:16px">اجرای سناریو</button>
+      </form>
+
+      <div class="card" data-reveal>
+        <span class="card__tag">نتیجهٔ پیش‌بینی</span>
+        {% if scenario %}
+          <h3>{{ scenario.name }}</h3>
+          <p class="pill pill--{{ scenario.result.level }}">{{ scenario.result.verdict }}</p>
+          <table class="table" style="margin-top:12px">
+            <thead><tr><th>شاخص</th><th>الان</th><th>پیش‌بینی</th><th>تغییر</th></tr></thead>
+            <tbody>
+            <tr><td>آمادگی</td><td>{{ scenario.result.current.readiness }}</td><td>{{ scenario.result.projected.readiness }}</td><td>{{ scenario.result.delta.readiness }}</td></tr>
+            <tr><td>خستگی</td><td>{{ scenario.result.current.fatigue }}</td><td>{{ scenario.result.projected.fatigue }}</td><td>{{ scenario.result.delta.fatigue }}</td></tr>
+            <tr><td>ریکاوری</td><td>{{ scenario.result.current.recovery }}</td><td>{{ scenario.result.projected.recovery }}</td><td>{{ scenario.result.delta.recovery }}</td></tr>
+            <tr><td>عملکرد</td><td>{{ scenario.result.current.performance }}</td><td>{{ scenario.result.projected.performance }}</td><td>{{ scenario.result.delta.performance }}</td></tr>
+            </tbody>
+          </table>
+        {% else %}
+          <p class="muted">هنوز سناریویی اجرا نکرده‌ای. با فرم کنار شروع کن.</p>
+        {% endif %}
+        {% if scenarios %}
+          <p class="muted small" style="margin-top:14px">سناریوهای قبلی:</p>
+          {% for s in scenarios %}<span class="chip">{{ s.name }}</span> {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="section__head" style="margin-top:44px"><div class="kicker">اتصال به گوشی و ساعت</div><h2>دستگاه‌ها و کانال‌های ارتباطی</h2></div>
+    <div class="grid grid-3">
+      <div class="card" data-reveal>
+        <span class="card__tag">دستگاه‌های من</span>
+        {% for d in devices %}
+          <div class="test-row">
+            <span>{{ d.name }} <span class="muted small">({{ d.get_kind_display }})</span></span>
+            <span class="val">
+              {% if d.is_connected %}<span class="pill pill--ok">وصل</span>{% else %}<span class="pill">قطع</span>{% endif %}
+              <form method="post" action="{% url 'device_toggle' d.id %}" style="display:inline">{% csrf_token %}<button class="btn btn--line btn--sm" type="submit">تغییر</button></form>
+              <form method="post" action="{% url 'device_delete' d.id %}" style="display:inline">{% csrf_token %}<button class="btn btn--line btn--sm" type="submit">حذف</button></form>
+            </span>
+          </div>
+        {% empty %}<p class="muted small">هنوز دستگاهی وصل نکرده‌ای.</p>{% endfor %}
+        <form method="post" action="{% url 'device_add' %}" style="margin-top:12px">{% csrf_token %}
+          <select name="kind" class="input">{% for v, label in device_kinds %}<option value="{{ v }}">{{ label }}</option>{% endfor %}</select>
+          <input class="input" name="name" placeholder="نام دستگاه (مثلاً ساعت گلکسی)">
+          <input class="input" name="provider" placeholder="سازنده (اختیاری)">
+          <button class="btn btn--ghost btn--sm" type="submit" style="margin-top:8px">وصل کردن دستگاه</button>
+        </form>
+      </div>
+
+      <div class="card" data-reveal>
+        <span class="card__tag">چت در تلگرام و واتساپ</span>
+        {% for c in channels %}
+          <div class="test-row">
+            <span>{{ c.get_channel_display }}
+              {% if c.is_verified %}<span class="pill pill--ok">وصل</span>{% else %}<span class="pill pill--warn">در انتظار</span>{% endif %}</span>
+            <span class="val small">کد: <b>{{ c.code }}</b></span>
+          </div>
+          {% if not c.is_verified %}
+            <form method="post" action="{% url 'channel_verify' c.id %}" style="margin-bottom:8px">{% csrf_token %}
+              <button class="btn btn--gold btn--sm" type="submit">تأیید اتصال (حالت نمایشی)</button>
+            </form>
+          {% endif %}
+        {% empty %}<p class="muted small">ابتدا یک کانال بساز تا کد اتصال بگیری.</p>{% endfor %}
+        <form method="post" action="{% url 'channel_start' %}" style="margin-top:12px">{% csrf_token %}
+          <select name="channel" class="input">
+            <option value="telegram">تلگرام</option>
+            <option value="whatsapp">واتساپ</option>
+          </select>
+          <input class="input" name="handle" placeholder="شماره یا شناسه (اختیاری)">
+          <button class="btn btn--ghost btn--sm" type="submit" style="margin-top:8px">ساخت کد اتصال</button>
+        </form>
+        <p class="muted small" style="margin-top:10px">کد را در ربات آکادمی بفرست تا پروفایل و دستیار هوشمند به همان حساب وصل شود.</p>
+      </div>
+
+      <div class="card" data-reveal>
+        <span class="card__tag">پروفایل‌های بیرونی</span>
+        {% for p in profiles %}
+          <div class="test-row"><span>{{ p.get_platform_display }}{% if p.title %} · {{ p.title }}{% endif %}</span>
+            <span class="val"><a href="{{ p.url }}" target="_blank" rel="noopener">باز کردن</a>
+            <form method="post" action="{% url 'external_delete' p.id %}" style="display:inline">{% csrf_token %}<button class="btn btn--line btn--sm" type="submit">حذف</button></form></span>
+          </div>
+        {% empty %}<p class="muted small">پروفایلی وصل نشده است.</p>{% endfor %}
+        <form method="post" action="{% url 'external_add' %}" style="margin-top:12px">{% csrf_token %}
+          <select name="platform" class="input">{% for v, label in platforms %}<option value="{{ v }}">{{ label }}</option>{% endfor %}</select>
+          <input class="input" name="title" placeholder="عنوان (اختیاری)">
+          <input class="input" name="url" placeholder="https://…" required>
+          <button class="btn btn--ghost btn--sm" type="submit" style="margin-top:8px">افزودن پروفایل</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="section__head" style="margin-top:44px"><div class="kicker">هشدارها</div><h2>مرکز هشدار</h2>
+      <p>وقتی وضعیت به محدودهٔ بحرانی نزدیک شود، هشدار در سایت و در صورت اتصال، در تلگرام/واتساپ برای تو و مربی‌ات فرستاده می‌شود.</p></div>
+    {% for a in alerts %}
+      <div class="alert-row alert--{{ a.level }}">
+        <b>{{ a.title }}</b>
+        <span class="muted small">{{ a.created_at|date:"Y/m/d H:i" }} · سایت{% if a.sent_telegram %} · تلگرام{% endif %}{% if a.sent_whatsapp %} · واتساپ{% endif %}</span>
+        <p class="muted small">{{ a.body }}</p>
+      </div>
+    {% empty %}<p class="muted">هشداری ثبت نشده است.</p>{% endfor %}
+    {% if unread %}<form method="post" action="{% url 'alerts_read' %}" style="margin-top:10px">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">همه را خوانده‌شده کن</button></form>{% endif %}
+  </div>
+</section>
+<script id="twinData" type="application/json">{"readiness": {{ twin.readiness }}, "fatigue": {{ twin.fatigue }}, "level": "{{ twin.level }}"}</script>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="{% static 'js/twin.js' %}"></script>
+{% endblock %}

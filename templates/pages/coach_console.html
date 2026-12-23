@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}کنسول مربی — آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><div class="kicker">فقط مربی</div><h2>کنسول مربی: برنامه‌های هوش مصنوعی</h2>
+      <p>{{ pending_count }} پیش‌نویس در انتظار بازبینی است. برای هر ورزشکار پیش‌نویس بساز، با کامنت اصلاح کن و تأیید کن تا برای او نمایش داده شود.</p></div>
+    <table class="table" data-reveal>
+      <thead><tr><th>ورزشکار</th><th>شاخه</th><th>ترم</th><th>مربی</th><th>وضعیت پیش‌نویس</th><th></th></tr></thead>
+      <tbody>
+        {% for b in boxers %}
+        <tr>
+          <td>{{ b.user }}</td>
+          <td>{{ b.get_branch_display }}</td>
+          <td>{{ b.current_term.code|default:"—" }}</td>
+          <td>{{ b.coach|default:"—" }}</td>
+          <td>
+            {% if b.training_plans.all %}<span class="pill pill--ai">تمرین</span>{% endif %}
+            {% if b.nutrition_plans.all %}<span class="pill pill--ai">تغذیه</span>{% endif %}
+          </td>
+          <td><a class="btn btn--sm btn--ghost" href="{% url 'coach_boxer' b.id %}">مدیریت</a></td>
+        </tr>
+        {% empty %}<tr><td colspan="6" class="muted">ورزشکاری ثبت نشده است.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}مدیریت برنامه — {{ boxer }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head">
+      <div class="kicker">کنسول مربی</div>
+      <h2>برنامه‌های {{ boxer.user }}</h2>
+      <p>{{ boxer.get_branch_display }} · ترم {{ boxer.current_term.code|default:"—" }} · مربی: {{ boxer.coach|default:"—" }}</p>
+    </div>
+
+    <form method="post" action="{% url 'generate_for_boxer' boxer.id %}" style="margin-bottom:26px">{% csrf_token %}
+      <button class="btn btn--primary" type="submit">🧠 ساخت پیش‌نویس هوش مصنوعی (LLM + RAG)</button>
+      <span class="muted small">پیش‌نویس قبلیِ تأییدنشده جایگزین می‌شود.</span>
+    </form>
+
+    <div class="section__head"><div class="kicker">تمرین</div><h3>پیش‌نویس‌های تمرین</h3></div>
+    {% for p in training_drafts %}
+      <div class="card" data-reveal style="margin-bottom:16px">
+        <span class="pill pill--ai">{{ p.get_status_display }}</span>
+        <h3 style="margin-top:8px">{{ p.title }}</h3>
+        <p class="muted">{{ p.summary }}</p>
+        <p class="muted small">تولیدکننده: {{ p.generated_by }}</p>
+        <table class="table">{% for d in p.days.all %}<tr><td>{{ d.day }}</td><td><b>{{ d.focus }}</b><br><span class="muted small">{{ d.detail }}</span></td></tr>{% endfor %}</table>
+        <form method="post" action="{% url 'save_plan_note' 'training' p.id %}" style="margin-top:12px">{% csrf_token %}
+          <label class="small">کامنت مربی (اصلاح و نهایی‌سازی)</label>
+          <textarea name="coach_note" class="input" rows="2" placeholder="مثلاً: روز چهارشنبه شدت را کم کن، تمرکز روی کار پا باشد.">{{ p.coach_note }}</textarea>
+          <div class="row-actions">
+            <button class="btn btn--ghost btn--sm" type="submit">ذخیرهٔ کامنت</button>
+          </div>
+        </form>
+        <form method="post" action="{% url 'approve_plan' p.id %}" style="margin-top:8px">{% csrf_token %}
+          <button class="btn btn--gold" type="submit">✅ تأیید و نمایش به ورزشکار</button>
+        </form>
+      </div>
+    {% empty %}<p class="muted">پیش‌نویس تمرینی وجود ندارد.</p>{% endfor %}
+
+    <div class="section__head" style="margin-top:30px"><div class="kicker">تغذیه</div><h3>پیش‌نویس‌های تغذیه</h3></div>
+    {% for p in nutrition_drafts %}
+      <div class="card" data-reveal style="margin-bottom:16px">
+        <span class="pill pill--ai">{{ p.get_status_display }}</span>
+        <h3 style="margin-top:8px">{{ p.title }}</h3>
+        <p class="muted">{{ p.summary }}</p>
+        <div class="test-row"><span>کالری روزانه</span><span class="val">{{ p.kcal }}</span></div>
+        <div class="test-row"><span>پروتئین / کربو / چربی</span><span class="val">{{ p.protein_g }} / {{ p.carbs_g }} / {{ p.fat_g }} گرم</span></div>
+        {% for m in p.meals.all %}<div class="test-row"><span>{{ m.name }}</span><span class="val small">{{ m.items }}</span></div>{% endfor %}
+        <form method="post" action="{% url 'save_plan_note' 'nutrition' p.id %}" style="margin-top:12px">{% csrf_token %}
+          <label class="small">کامنت مربی</label>
+          <textarea name="coach_note" class="input" rows="2" placeholder="مثلاً: کالری را کمی بالا ببر و پروتئین را حفظ کن.">{{ p.coach_note }}</textarea>
+          <div class="row-actions"><button class="btn btn--ghost btn--sm" type="submit">ذخیرهٔ کامنت</button></div>
+        </form>
+        <form method="post" action="{% url 'approve_nutrition' p.id %}" style="margin-top:8px">{% csrf_token %}
+          <button class="btn btn--gold" type="submit">✅ تأیید و نمایش به ورزشکار</button>
+        </form>
+      </div>
+    {% empty %}<p class="muted">پیش‌نویس تغذیه‌ای وجود ندارد.</p>{% endfor %}
+
+    {% if training_approved or nutrition_approved %}
+    <div class="section__head" style="margin-top:40px"><div class="kicker">تأییدشده</div><h3>برنامه‌های در دسترس ورزشکار</h3></div>
+    {% for p in training_approved %}
+      <div class="test-row"><span>{{ p.title }} <span class="pill pill--approved">تأییدشده</span></span>
+        <form method="post" action="{% url 'reopen_plan' 'training' p.id %}">{% csrf_token %}<button class="btn btn--line btn--sm" type="submit">بازگرداندن به پیش‌نویس</button></form></div>
+    {% endfor %}
+    {% for p in nutrition_approved %}
+      <div class="test-row"><span>{{ p.title }} <span class="pill pill--approved">تأییدشده</span></span>
+        <form method="post" action="{% url 'reopen_plan' 'nutrition' p.id %}">{% csrf_token %}<button class="btn btn--line btn--sm" type="submit">بازگرداندن به پیش‌نویس</button></form></div>
+    {% endfor %}
+    {% endif %}
+
+    <p style="margin-top:24px"><a class="btn btn--ghost" href="{% url 'coach_console' %}">بازگشت به کنسول</a></p>
+  </div>
+</section>
+{% endblock %}

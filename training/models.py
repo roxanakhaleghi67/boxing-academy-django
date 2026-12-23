@@ -23,6 +23,10 @@ class TrainingPlan(models.Model):
     def __str__(self):
         return f"{self.boxer} — {self.title}"
 
+    @property
+    def is_visible(self):
+        return self.status == self.Status.APPROVED
+
 
 class TrainingDay(models.Model):
     plan = models.ForeignKey(TrainingPlan, related_name="days", on_delete=models.CASCADE)
@@ -47,12 +51,17 @@ class NutritionPlan(models.Model):
     fat_g = models.PositiveIntegerField("چربی (گرم)", null=True, blank=True)
     coach_note = models.TextField("یادداشت مربی", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.boxer} — {self.title}"
+
+    @property
+    def is_visible(self):
+        return self.status == TrainingPlan.Status.APPROVED
 
 
 class NutritionMeal(models.Model):

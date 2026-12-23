@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}پایش ورزشکاران — آیرون{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><div class="kicker">کنسول مربی</div><h2>پایش دوقلوی دیجیتال ورزشکاران</h2>
+      <p>وضعیت زندهٔ همهٔ ورزشکاران یک‌جا؛ اگر کسی به محدودهٔ بحرانی نزدیک شود، هشدار ساخته و به کانال‌های وصل‌شده فرستاده می‌شود.</p></div>
+    <form method="post" action="{% url 'scan_boxers' %}" style="margin-bottom:22px">{% csrf_token %}
+      <button class="btn btn--primary" type="submit">بازبینی همه و ساخت هشدارهای تازه</button>
+    </form>
+    <table class="table" data-reveal>
+      <thead><tr><th>ورزشکار</th><th>وضعیت</th><th>آمادگی</th><th>خستگی</th><th>ریکاوری</th><th>هشدار خوانده‌نشده</th><th></th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.boxer.user }}</td>
+          <td><span class="pill pill--{{ r.twin.level }}">{{ r.twin.level_fa }}</span></td>
+          <td>{{ r.twin.readiness }}</td>
+          <td>{{ r.twin.fatigue }}</td>
+          <td>{{ r.twin.recovery }}</td>
+          <td>{% if r.alerts %}<span class="pill pill--bad">{{ r.alerts }}</span>{% else %}—{% endif %}</td>
+          <td><a class="btn btn--sm btn--ghost" href="{% url 'coach_boxer' r.boxer.id %}">برنامه‌ها</a></td>
+        </tr>
+        {% empty %}<tr><td colspan="7" class="muted">ورزشکاری ثبت نشده است.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+
+    <div class="section__head" style="margin-top:36px"><div class="kicker">جریان هشدار</div><h3>آخرین هشدارها</h3></div>
+    {% for a in recent_alerts %}
+      <div class="alert-row alert--{{ a.level }}"><b>{{ a.boxer.user }} — {{ a.title }}</b>
+        <span class="muted small">{{ a.created_at|date:"Y/m/d H:i" }}</span>
+        <p class="muted small">{{ a.body }}</p></div>
+    {% empty %}<p class="muted">هشداری نیست.</p>{% endfor %}
+    <p style="margin-top:20px"><a class="btn btn--ghost" href="{% url 'coach_console' %}">کنسول برنامه‌ها</a></p>
+  </div>
+</section>
+{% endblock %}

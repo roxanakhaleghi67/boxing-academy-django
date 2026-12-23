@@ -1,0 +1,20 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path("", views.lab, name="lab"),
+    path("refresh/", views.refresh, name="twin_refresh"),
+    path("simulate/", views.simulate_view, name="twin_simulate"),
+    path("device/add/", views.device_add, name="device_add"),
+    path("device/toggle/<int:pk>/", views.device_toggle, name="device_toggle"),
+    path("device/delete/<int:pk>/", views.device_delete, name="device_delete"),
+    path("channel/start/", views.channel_start, name="channel_start"),
+    path("channel/verify/<int:pk>/", views.channel_verify, name="channel_verify"),
+    path("channel/delete/<int:pk>/", views.channel_delete, name="channel_delete"),
+    path("external/add/", views.external_add, name="external_add"),
+    path("external/delete/<int:pk>/", views.external_delete, name="external_delete"),
+    path("alerts/read/", views.alerts_read, name="alerts_read"),
+    path("coach/", views.coach_lab, name="coach_lab"),
+    path("coach/scan/", views.scan, name="scan_boxers"),
+    path("telegram/webhook/", views.telegram_webhook, name="telegram_webhook"),
+]

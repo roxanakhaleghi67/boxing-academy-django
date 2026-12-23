@@ -12,4 +12,5 @@ urlpatterns = [
     path("shop/", include("shop.urls")),
     path("content/", include("content.urls")),
     path("chat/", include("chat.urls")),
+    path("twin/", include("twin.urls")),
 ] + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

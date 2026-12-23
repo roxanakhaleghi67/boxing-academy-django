@@ -27,6 +27,31 @@
       </div>
     </div>
 
+    {% if pending_plans %}<div class="notice">🧠 مربی در حال بازبینی پیش‌نویس هوش مصنوعی توست؛ به‌محض تأیید برنامه این‌جا نمایش داده می‌شود.</div>{% endif %}
+
+    <div class="split" style="margin-top:22px">
+      <div class="card" data-reveal>
+        <span class="card__tag">دوقلوی دیجیتال</span>
+        {% if twin %}
+          <div class="twin-stats">
+            <div class="twin-stat"><b>{{ twin.readiness }}</b><span>آمادگی</span></div>
+            <div class="twin-stat"><b>{{ twin.fatigue }}</b><span>خستگی</span></div>
+            <div class="twin-stat"><b>{{ twin.recovery }}</b><span>ریکاوری</span></div>
+          </div>
+          <p><span class="pill pill--{{ twin.level }}">وضعیت: {{ twin.level_fa }}</span></p>
+          <a class="btn btn--primary" href="{% url 'lab' %}">آزمایشگاه دوقلوی دیجیتال و سناریوها</a>
+        {% else %}<p class="muted">به‌زودی…</p>{% endif %}
+      </div>
+      <div class="card" data-reveal>
+        <span class="card__tag">اتصال‌ها</span>
+        <div class="test-row"><span>دستگاه‌های وصل‌شده</span><span class="val">{{ devices|length }}</span></div>
+        <div class="test-row"><span>کانال تلگرام / واتساپ</span><span class="val">{{ channels|length }}</span></div>
+        <div class="test-row"><span>پروفایل بیرونی (فدراسیون/قهرمانی)</span><span class="val">{{ external_profiles|length }}</span></div>
+        <div class="test-row"><span>هشدارها</span><span class="val">{{ alerts|length }}</span></div>
+        <a class="btn btn--ghost" href="{% url 'lab' %}">مدیریت اتصال‌ها</a>
+      </div>
+    </div>
+
     <div class="section__head" style="margin-top:40px" data-reveal><div class="kicker">روند</div><h2>پیشرفت ترم‌ها</h2></div>
     {% for row in terms_progress %}
       <div class="bar-row" data-reveal>
