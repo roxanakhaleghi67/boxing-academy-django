@@ -1,26 +1,60 @@
-"""Canned assistant for the static demo.
+"""AI assistant = local LLM + RAG over the site's own content.
 
-The real version posts the question to a server endpoint that calls a model API.
-Here the answers are fixed so the widget works with no key and no network.
+Flow: retrieve the most relevant passages (RAG), then ask the local model to
+answer grounded ONLY in those passages. If the model is unavailable, fall back
+to a short extractive answer, and finally to the canned replies, so the widget
+always answers. No external API and no per-call cost.
 """
+from django.conf import settings
+
+from .llm import generate
+from .rag import get_index
+
+SYSTEM = (
+    "تو «دستیار آکادمی بوکس آیرون» هستی. فقط و فقط بر پایهٔ «متن مرجع» پاسخ بده. "
+    "اگر پاسخ در متن مرجع نبود، صادقانه بگو که در اطلاعات آکادمی نیست و کوتاه راهنمایی کن. "
+    "پاسخ را کوتاه، دقیق و فارسی بنویس و از حاشیه‌روی پرهیز کن."
+)
+
 RULES = [
-    (("ثبت نام", "ثبت‌نام", "عضویت", "شروع"), "برای ثبت‌نام، در بخش «کلاس‌ها» یک جلسه را انتخاب کنید یا از دکمهٔ «ثبت‌نام» در بالای سایت استفاده کنید. بعد از ثبت‌نام، پروفایل ورزشکار و ترم شما فعال می‌شود."),
-    (("ترم", "سطح", "آکادمی", "طرح درس"), "آکادمی ده ترم دارد: پنج ترم عمومی برای آمادگی پایه و پنج ترم تخصصی. در ترم‌های تخصصی می‌توانید شاخهٔ «همگانی» (بدون مسابقه) یا «قهرمانی» (مسابقه‌ای) را انتخاب کنید. هر ترم تست‌های مخصوص خودش و نمرهٔ جداگانه دارد."),
-    (("تست", "نمره", "ارزیابی", "پیشرفت"), "نتایج تست‌های شما در داشبورد ورزشکار ثبت می‌شود؛ نمودار پیشرفت، نقاط قوت و ضعف و فاصلهٔ شما تا شاخص‌های بین‌المللی را همان‌جا می‌بینید."),
-    (("المپیک", "رکورد", "بین‌المللی", "مقایسه"), "در بخش «مقایسه و مسیر»، رکوردهای المپیک و شاخص‌های آمادگی ورزشکاران بین‌المللی آمده است. سایت نشان می‌دهد کجای مسیر هستید و برای رسیدن به هر رکورد چه مسیری و چه بازهٔ زمانی لازم است. (داده‌های فعلی نمونه‌اند و با منابع رسمی جایگزین می‌شوند.)"),
-    (("تمرین", "برنامه", "غذا", "تغذیه", "رژیم"), "برنامهٔ تمرین و غذا با هوش مصنوعی ساخته می‌شود و بعد مربی آن را ویرایش و تأیید می‌کند. نسخهٔ تأییدشده در داشبورد شما نمایش داده می‌شود."),
-    (("فروشگاه", "خرید", "دستکش", "قیمت"), "فروشگاه لوازم بوکس در بخش «فروشگاه» است؛ می‌توانید محصول را انتخاب کنید و به سبد اضافه کنید. پرداخت نمونه است و وجهی کسر نمی‌شود."),
-    (("کلاس", "زمان", "تایم", "سانس"), "تایم کلاس‌ها در بخش «کلاس‌ها و ثبت‌نام» آمده است. هر جلسه مربی، سطح و ظرفیت جداگانه دارد."),
+    (("ثبت نام", "ثبت‌نام", "عضویت"), "برای ثبت‌نام از دکمهٔ «ثبت‌نام» بالای سایت یا بخش «کلاس‌ها و ثبت‌نام» استفاده کنید."),
     (("قوانین", "داوری", "مستندات"), "قوانین داوری و مقررات باشگاه در بخش «مستندات» در دسترس است."),
-    (("انتقاد", "پیشنهاد", "بازخورد"), "از بخش «انتقاد و پیشنهاد» می‌توانید نظرتان را ثبت کنید؛ پیام شما مستقیم به مدیر آکادمی می‌رسد."),
+    (("انتقاد", "پیشنهاد", "بازخورد"), "از بخش «انتقاد و پیشنهاد» می‌توانید پیام‌تان را ثبت کنید."),
 ]
-FALLBACK = ("سؤال شما ثبت شد. این نمونهٔ نمایشی با پاسخ‌های آماده کار می‌کند؛ در نسخهٔ واقعی همین چت به یک مدل هوش مصنوعی وصل می‌شود "
-            "و می‌تواند دربارهٔ تمرین، تغذیه، ترم‌ها و پیشرفت شما پاسخ دقیق بدهد.")
+FALLBACK = (
+    "این بخش با هوش مصنوعی محلی (LLM + RAG) کار می‌کند؛ الان مدل در دسترس نیست. "
+    "می‌توانید دربارهٔ ترم‌ها، تست‌ها، تمرین، تغذیه، کلاس‌ها، رکورد المپیک و فروشگاه بپرسید یا با مربی تماس بگیرید."
+)
+
+
+def _canned(text):
+    for keys, reply in RULES:
+        if any(k in text for k in keys):
+            return reply
+    return FALLBACK
+
+
+def _extractive(passages):
+    if not passages:
+        return None
+    top = passages[0]
+    body = top["text"].strip().replace("\n", " ")
+    snippet = body[:280].rsplit(" ", 1)[0]
+    return f"بر پایهٔ «{top['title']}»: {snippet}…"
 
 
 def answer(text):
-    t = (text or "").strip()
-    for keys, reply in RULES:
-        if any(k in t for k in keys):
-            return reply
-    return FALLBACK
+    text = (text or "").strip()
+    if not text:
+        return FALLBACK
+    passages = get_index().retrieve(text, k=getattr(settings, "AI_RAG_TOPK", 4))
+    context = "\n\n".join(f"[{p['title']}]\n{p['text'][:700]}" for p in passages)
+    if context:
+        user = f"متن مرجع:\n{context}\n\nسؤال کاربر: {text}\n\nپاسخ:"
+        out = generate(SYSTEM, user, timeout=getattr(settings, "AI_CHAT_TIMEOUT", 8))
+        if out:
+            return out
+        ex = _extractive(passages)
+        if ex:
+            return ex
+    return _canned(text)

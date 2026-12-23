@@ -1,10 +1,19 @@
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = "dev-only-insecure-key-change-in-production"
-DEBUG = True
-ALLOWED_HOSTS = ["*"]
+
+def env_bool(name, default=False):
+    return os.environ.get(name, str(default)).lower() in ("1", "true", "yes", "on")
+
+
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-in-production")
+DEBUG = env_bool("DJANGO_DEBUG", True)
+ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",") if h]
+CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o]
+if DEBUG:
+    CSRF_TRUSTED_ORIGINS += ["http://127.0.0.1:8009", "http://localhost:8009", "https://*.trycloudflare.com"]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -50,7 +59,6 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
 
 AUTH_USER_MODEL = "accounts.User"
-
 AUTH_PASSWORD_VALIDATORS = []
 
 LANGUAGE_CODE = "fa"
@@ -68,8 +76,26 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "home"
 
-# Real deployment: the AI plan generator and the chat call a model API from the
-# server side (e.g. an LLM). The demo ships a deterministic rule engine and a
-# canned chat so it runs with no external key and no network.
-AI_ENABLED = False
-AI_API_KEY = ""
+# ---------------------------------------------------------------------------
+# AI: local LLM (Ollama) + RAG over the site's own content. Zero API cost:
+# the model runs on the same machine and retrieval is a pure-Python index, so
+# no external key, no per-call price. Swap OLLAMA_URL for a hosted endpoint if
+# you ever want a cloud model; the code path is identical.
+# ---------------------------------------------------------------------------
+AI_ENABLED = env_bool("AI_ENABLED", True)
+
+# Provider 1 — local Ollama (truly zero cost, runs on this machine).
+# Provider 2 — any OpenAI-compatible endpoint with a free tier (Groq, OpenRouter,
+# Google Gemini, …): set LLM_PROVIDER=openai plus the three values below.
+LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "ollama")          # "ollama" | "openai"
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:8b")
+LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "")
+LLM_MODEL = os.environ.get("LLM_MODEL", "")
+LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
+
+# Keep the chat snappy: if the model is slower than this, the RAG extractive
+# answer is returned instead, so the widget never hangs.
+AI_TIMEOUT = int(os.environ.get("AI_TIMEOUT", "30"))
+AI_CHAT_TIMEOUT = int(os.environ.get("AI_CHAT_TIMEOUT", "8"))
+AI_RAG_TOPK = int(os.environ.get("AI_RAG_TOPK", "4"))

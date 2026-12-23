@@ -1,26 +1,44 @@
-"""Rule-based stand-in for the AI plan generator.
+"""Training & nutrition plan generation = local LLM + RAG (with a safe fallback).
 
-In production ``generate_plans`` calls a model API on the server (the browser
-never holds the key). This demo version analyses the boxer's latest test scores
-and produces a deterministic weekly training plan and a nutrition plan in the
-same shape, so the whole review-and-approve flow works offline.
+The knowledge base is the academy's own articles and documents (RAG), and the
+model is the local Ollama model, so the whole feature runs at zero API cost.
+If the model is offline, the same plan is produced by a deterministic rule
+engine, so nothing breaks.
 """
 from datetime import timedelta
 
+from django.conf import settings
 from django.utils import timezone
 
-from academy.models import TestScore
+from chat.llm import generate
+from chat.rag import get_index
 from .models import TrainingPlan, TrainingDay, NutritionPlan, NutritionMeal
 
 DAYS = ["شنبه", "یک‌شنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه"]
 
+PLAN_SYSTEM = (
+    "تو مربی بدنسازی و تغذیهٔ بوکس هستی و بر پایهٔ «متن مرجع» آکادمی پیشنهاد می‌دهی. "
+    "کوتاه، دقیق و فارسی بنویس و فراتر از متن مرجع ادعا نکن."
+)
+
 
 def _weak_points(boxer, limit=4):
-    rows = []
-    for s in boxer.latest_scores:
-        rows.append((s.percent_of_intl, s))
-    rows.sort(key=lambda r: r[0])
-    return [s for _, s in rows[:limit]]
+    rows = sorted(boxer.latest_scores, key=lambda s: s.percent_of_intl)
+    return rows[:limit]
+
+
+def _ai_summary(boxer, weak, strong):
+    query = "برنامهٔ تمرین و تغذیهٔ بوکس " + " ".join(s.test.name for s in weak)
+    passages = get_index().retrieve(query, k=3)
+    context = "\n".join(f"[{p['title']}] {p['text'][:300]}" for p in passages)
+    weak_txt = "، ".join(f"{s.test.name} ({s.percent_of_intl}% از شاخص بین‌المللی)" for s in weak) or "—"
+    strong_txt = "، ".join(s.test.name for s in strong) or "—"
+    user = (
+        f"نقاط ضعف ورزشکار: {weak_txt}.\nنقاط قوت: {strong_txt}.\n"
+        f"متن مرجع آکادمی:\n{context}\n\n"
+        "یک خلاصهٔ ۳ خطی برای برنامهٔ هفتگی بنویس که اولویت‌ها و منطق برنامه را توضیح دهد."
+    )
+    return generate(PLAN_SYSTEM, user)
 
 
 def generate_plans(boxer):
@@ -30,14 +48,20 @@ def generate_plans(boxer):
     focus_bits = "، ".join(s.test.name for s in weak) or "آمادگی عمومی"
     focus_text = ", ".join(s.test.name for s in strong) or "حفظ آمادگی"
 
+    summary = _ai_summary(boxer, weak, strong)
+    generated_by = "AI (LLM + RAG محلی)" if summary else "AI (قاعده‌گرا)"
+    if not summary:
+        summary = (f"این پیش‌نویس بر پایهٔ آخرین نتایج تست‌ها ساخته شد. نقطه‌های ضعف: {focus_bits}. "
+                   f"نقاط قوت برای تثبیت: {focus_text}. مربی می‌تواند هر روز را ویرایش یا حذف کند.")
+
     plan = TrainingPlan.objects.create(
         boxer=boxer,
         coach=boxer.coach,
         title=f"برنامهٔ هفتگی بر پایهٔ تحلیل تست‌ها — {boxer}",
         week_start=timezone.localdate() - timedelta(days=timezone.localdate().weekday()),
         status=TrainingPlan.Status.AI,
-        summary=(f"این پیش‌نویس بر پایهٔ آخرین نتایج تست‌ها ساخته شد. نقطه‌های ضعف: {focus_bits}. "
-                 f"نقاط قوت برای تثبیت: {focus_text}. مربی می‌تواند هر روز را ویرایش یا حذف کند."),
+        summary=summary,
+        generated_by=generated_by,
     )
 
     templates = [

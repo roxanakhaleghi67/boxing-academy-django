@@ -68,17 +68,22 @@ Open `http://127.0.0.1:8000/` in your browser.
 
 Admin panel: `/admin/`
 
-## AI and Olympic data
+## AI: LLM + RAG at zero or near-zero cost
 
-- In this demo the plan service (`training/services.py`) is **rule-based** and the chat (`chat/engine.py`)
-  uses **canned answers**, so it runs offline with no key.
-- In the **real version** both call a **model API** on the server side (the key never reaches the browser).
+- **RAG is fully local and free:** an index is built over the site's own articles, documents, news, terms
+  and tests (no vector service, no key).
+- **LLM with two interchangeable options:** a local **Ollama** model (zero cost) or any OpenAI-compatible
+  endpoint on a **free tier** (Groq / OpenRouter / Google Gemini) via environment variables.
+- If the model is slow or offline, the answer comes from RAG itself (an extractive passage), so the chat
+  never breaks.
+- The key stays on the server and never reaches the browser.
+- Full deploy and model setup: [DEPLOY.md](DEPLOY.md)
 - Olympic and international figures here are **sample data** (`is_sample_data`) and must be replaced with
   verified, up-to-date official sources.
 
 ## Chat assistant
 
-The chat works with fixed replies in this demo and connects to a model API in the real version.
+The chat uses the same LLM + RAG chain and, when the local model is slow, returns the extractive RAG answer.
 
 ## Tech stack
 
