@@ -717,6 +717,20 @@
   })();
   /* نمونه‌های واقعی ضربان که از بلوتوث/سنسور می‌رسند (پنجرهٔ آخر). */
   var liveSamples = [];
+  /* بلوتوث در یک بلوک جدا (IIFE دوم) است و به این متغیرها دسترسی ندارد،
+     پس یک پل می‌سازیم: هر ضربان واقعی هم نمودار و هم لایه‌های بدن را زنده می‌کند. */
+  window.__twinLiveSample = function (hr, hrv) {
+    var n = parseFloat(hr);
+    if (!isNaN(n) && n > 0) {
+      liveSamples.push(n);
+      if (liveSamples.length > 60) liveSamples.shift();
+      liveHr = n;
+      liveAt = Date.now();
+    }
+    var hv = parseFloat(hrv);
+    if (!isNaN(hv) && hv > 0) liveHrv = hv;
+    layerReadout();
+  };
   function drawLiveTrace(g, w, h, color) {
     g.clearRect(0, 0, w, h);
     if (liveSamples.length < 2) {
@@ -1316,18 +1330,13 @@
     }
   };
   window.__twinHr = function (hr, hrv) {
-    liveHr = parseFloat(hr) || 0;
-    liveAt = Date.now();
-    var hv0 = parseFloat(hrv);
-    if (!isNaN(hv0) && hv0 > 0) liveHrv = hv0;
-    if (typeof layerReadout === "function") layerReadout();
+    /* این متغیرها در بلوک اول تعریف شده‌اند؛ از پل استفاده می‌کنیم. */
+    try { if (window.__twinLiveSample) window.__twinLiveSample(hr, hrv); } catch (e) {}
     if (hrEl) hrEl.textContent = hr;
     var hud = document.querySelector('[data-hud="live-hr"]');
     if (hud) hud.textContent = hr;
     var n = parseFloat(hr);
     if (!isNaN(n) && n > 0) {
-      liveSamples.push(n);
-      if (liveSamples.length > 60) liveSamples.shift();
       var hv = parseFloat(hrv);
       if (!isNaN(hv) && hv > 0) {
         var hrvEl = document.getElementById("liveHrv");
