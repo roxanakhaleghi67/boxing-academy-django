@@ -510,13 +510,32 @@
     }, wait);
   }
 
+  /* پیام کوتاه روی صحنهٔ دوقلو (مثلاً وقتی مش پژوهشی چند ثانیه‌ای ساخته می‌شود).
+     این دو تابع قبلاً تعریف نشده بودند و یک خطای بی‌صدا در مرورگر می‌ساختند. */
+  function setMeshNote(text) {
+    if (!text) { clearMeshNote(); return; }
+    var n = document.getElementById("meshNoteBox");
+    if (!n) {
+      n = document.createElement("div");
+      n.id = "meshNoteBox";
+      n.className = "mesh-note";
+      stage.appendChild(n);
+    }
+    n.textContent = text;
+  }
+
+  function clearMeshNote() {
+    var n = document.getElementById("meshNoteBox");
+    if (n && n.parentNode) n.parentNode.removeChild(n);
+  }
+
   function loadAnnyOrHuman() {
     if (!data.anny_url || typeof fetch !== "function" || typeof THREE.GLTFLoader !== "function") { loadHuman(); return; }
     fetchAnny()
       .then(function (pair) { clearMeshNote(); mountAnny(pair[0], pair[1]); })
       .catch(function (e) {
         try { console.warn("anny mesh failed:", (e && e.message) || e); } catch (x) {}
-        meshNote("شکل پژوهشی چند ثانیه‌ای ساخته می‌شود؛ تا آن موقع مدل ساده نمایش داده می‌شود و خودکار عوض می‌شود.");
+        setMeshNote("شکل پژوهشی چند ثانیه‌ای ساخته می‌شود؛ تا آن موقع مدل ساده نمایش داده می‌شود و خودکار عوض می‌شود.");
         loadHuman();
         retryMeshLater();
       });
