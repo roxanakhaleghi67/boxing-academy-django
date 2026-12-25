@@ -1836,7 +1836,7 @@
     if (bridgeBtn) bridgeBtn.disabled = true;
     if (bridgeStopBtn) bridgeStopBtn.disabled = true;
     if (settingsBtn) settingsBtn.disabled = true;
-    if (bridgeStatusEl) bridgeStatusEl.textContent = "پل سلامت فقط داخل اپ اندروید نسخهٔ ۱٫۸ به بالا کار می‌کند.";
+    if (bridgeStatusEl) bridgeStatusEl.textContent = "پل سلامت فقط داخل اپ اندروید نسخهٔ ۱٫۹ به بالا کار می‌کند.";
     return;
   }
   permBtn.addEventListener("click", function () {
