@@ -74,15 +74,33 @@
     var token = form.querySelector("[name=csrfmiddlewaretoken]");
     var data = new URLSearchParams();
     data.append("text", text);
-    fetch("/chat/ask/", {
-      method: "POST",
-      headers: { "X-CSRFToken": token ? token.value : "", "Content-Type": "application/x-www-form-urlencoded" },
-      body: data,
-    }).then(function (r) { return r.json(); }).then(function (j) {
-      typing.textContent = j.reply || "پاسخی پیدا نشد.";
-    }).catch(function () {
-      typing.textContent = "ارتباط برقرار نشد؛ لطفاً دوباره تلاش کنید.";
-    });
+    var headers = { "X-CSRFToken": token ? token.value : "", "Content-Type": "application/x-www-form-urlencoded" };
+    var started = false;
+    fetch("/chat/ask/stream/", { method: "POST", headers: headers, body: data })
+      .then(function (r) {
+        if (!r.ok || !r.body || !r.body.getReader) throw new Error("no-stream");
+        var reader = r.body.getReader();
+        var dec = new TextDecoder("utf-8");
+        function pump() {
+          return reader.read().then(function (res) {
+            if (res.done) return;
+            var chunk = dec.decode(res.value, { stream: true });
+            if (chunk) {
+              if (!started) { typing.textContent = ""; started = true; }
+              typing.textContent += chunk;
+              body.scrollTop = body.scrollHeight;
+            }
+            return pump();
+          });
+        }
+        return pump();
+      })
+      .catch(function () {
+        fetch("/chat/ask/", { method: "POST", headers: headers, body: data })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { typing.textContent = j.reply || "پاسخی پیدا نشد."; })
+          .catch(function () { typing.textContent = "ارتباط برقرار نشد؛ لطفاً دوباره تلاش کنید."; });
+      });
   }
   if (form) form.addEventListener("submit", function (e) {
     e.preventDefault();

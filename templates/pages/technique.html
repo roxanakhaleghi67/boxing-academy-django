@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ tech.title }} — کتابخانهٔ حرکت{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head">
+      <div class="kicker">{{ tech.get_category_display }} · {{ tech.get_level_display }}</div>
+      <h2>{{ tech.title }}</h2>
+      {% if tech.summary %}<p>{{ tech.summary }}</p>{% endif %}
+    </div>
+
+    <div class="split">
+      <div>
+        {% if tech.video_src %}
+          <video class="tech-video" controls playsinline preload="metadata" src="{{ tech.video_src }}"></video>
+        {% else %}
+          <div class="card"><p class="muted">برای این حرکت هنوز فیلم آموزشی گذاشته نشده است.</p></div>
+        {% endif %}
+        {% if tech.description %}<div class="prose" style="margin-top:14px">{{ tech.description|linebreaks }}</div>{% endif %}
+      </div>
+
+      <div class="card">
+        {% if tech.key_points %}<h3>نکات کلیدی</h3>
+          <ul class="check-list">{% for p in tech.point_list %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+        {% if tech.common_mistakes %}<h3 style="margin-top:14px">خطاهای رایج</h3>
+          <ul class="check-list check-list--bad">{% for m in tech.mistake_list %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+        {% if tech.coach_note %}<p class="coach-note">نکتهٔ سرمربی: {{ tech.coach_note }}</p>{% endif %}
+        <p style="margin-top:12px">
+          <a class="btn btn--primary btn--sm" href="{% url 'technique_compare' tech.slug %}">مقایسهٔ حرکت من با مرجع</a>
+          {% if user.is_coach or user.is_admin_role %}
+            <a class="btn btn--line btn--sm" href="{% url 'technique_manage_edit' tech.pk %}">ویرایش</a>
+          {% endif %}
+        </p>
+      </div>
+    </div>
+
+    {% if related %}
+      <h3 style="margin-top:30px">حرکت‌های مرتبط</h3>
+      <div class="grid grid-3">
+        {% for r in related %}<a class="card" href="{% url 'technique_detail' r.slug %}"><b>{{ r.title }}</b><p class="muted small">{{ r.summary|default:r.get_category_display }}</p></a>{% endfor %}
+      </div>
+    {% endif %}
+
+    <p><a class="btn btn--ghost" href="{% url 'techniques' %}">بازگشت به کتابخانهٔ حرکت</a></p>
+  </div>
+</section>
+{% endblock %}

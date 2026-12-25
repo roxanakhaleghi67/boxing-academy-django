@@ -11,33 +11,106 @@
     </div>
 
     <div class="twin-layout">
-      <div class="card twin-stage-card" data-reveal>
+      <div class="card twin-stage-card twin-stage-card--wide" data-reveal>
         <div class="twin-head">
-          <span class="pill pill--{{ twin.level }}">وضعیت: {{ twin.level_fa }}</span>
-          <span class="muted small">منبع: {{ twin.source }}{% if twin.when %} · {{ twin.when|date:"Y/m/d H:i" }}{% endif %}</span>
+          {% if twin.has_data %}
+            <span class="pill pill--{{ twin.level }}">وضعیت: {{ twin.level_fa }}</span>
+          {% else %}
+            <span class="pill pill--muted">وضعیت: داده کافی نیست</span>
+          {% endif %}
+          <div class="twin-head__tools">
+            <button type="button" class="btn btn--ghost btn--sm" id="twinModeBtn">پوست واقعی</button>
+            <button type="button" class="btn btn--ghost btn--sm" id="twinBoneBtn">لایهٔ استخوان</button>
+            <button type="button" class="btn btn--ghost btn--sm" id="twinInjuryBtn">نمایش نقاط آسیب</button>
+            <span class="muted small">منبع: {{ twin.source_fa }}{% if twin.when %} · {{ twin.when|date:"Y/m/d H:i" }}{% endif %}{% if twin.estimated %} · تخمینی{% endif %}</span>
+          </div>
         </div>
-        <div id="twinStage" class="twin-stage" data-level="{{ twin.level }}"></div>
-        <form method="post" action="{% url 'twin_refresh' %}">{% csrf_token %}
-          <button class="btn btn--ghost btn--sm" type="submit">به‌روزرسانی وضعیت</button>
-        </form>
+
+        {% if not twin.has_data %}
+        <p class="muted small" style="margin:0 0 6px">
+          هنوز عدد واقعی از تو ثبت نشده؛ پس جای هیچ عددی مقدار پیش‌فرض نمی‌گذاریم. با «به‌روزرسانی وضعیت»،
+          فرستادن داده از ساعت/سنسور، یا ثبت تست، نمودارها و وضعیت واقعی می‌شوند.
+        </p>
+        {% endif %}
+        <div class="holo">
+          <div class="hud hud--start">
+            <div class="hud-panel">
+              <div class="hud-panel__title">سیگنال ضربان (زنده)</div>
+              <canvas class="hud-chart" data-chart="ecg" width="260" height="72"></canvas>
+            </div>
+            <div class="hud-panel">
+              <div class="hud-panel__title">توان، سرعت، استقامت، تکنیک{% if not twin.has_data %} — بدون داده{% endif %}</div>
+              <canvas class="hud-chart" data-chart="bars" width="260" height="96"></canvas>
+            </div>
+            <div class="hud-panel">
+              <div class="hud-panel__title">روند آمادگی (۱۴ روز)</div>
+              <canvas class="hud-chart" data-chart="trend" width="260" height="82"></canvas>
+            </div>
+          </div>
+
+          <div id="twinStage" class="twin-stage twin-stage--holo" data-level="{{ twin.level }}"></div>
+
+          <div class="hud hud--end">
+            <div class="hud-panel hud-panel--hr">
+              <div class="hud-panel__title">ضربان قلب</div>
+              <div class="hud-hr"><span data-hud="hr">{{ twin.resting_hr|default:"—" }}</span><i>bpm</i></div>
+              <canvas class="hud-chart" data-chart="pulse" width="260" height="36"></canvas>
+            </div>
+            <div class="hud-panel">
+              <div class="hud-panel__title">آمادگی · خستگی · ریکاوری</div>
+              <canvas class="hud-chart" data-chart="rings" width="260" height="96"></canvas>
+            </div>
+            <div class="hud-panel">
+              <div class="hud-panel__title">خواب و HRV</div>
+              <canvas class="hud-chart" data-chart="gauge" width="260" height="82"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="twin-actions">
+          <form method="post" action="{% url 'twin_refresh' %}">{% csrf_token %}
+            <button class="btn btn--ghost btn--sm" type="submit">به‌روزرسانی وضعیت</button>
+          </form>
+          <span class="muted small">بازسازی سه‌بعدی چهره فعلاً برداشته شده است؛ شکل بدن و لایه‌های آن کار می‌کند.</span>
+        </div>
       </div>
 
       <div class="card" data-reveal>
         <span class="card__tag">شاخص‌های زنده</span>
         <div class="twin-stats">
-          <div class="twin-stat"><b data-count="{{ twin.readiness }}"></b><span>آمادگی</span></div>
-          <div class="twin-stat"><b data-count="{{ twin.fatigue }}"></b><span>خستگی</span></div>
-          <div class="twin-stat"><b data-count="{{ twin.recovery }}"></b><span>ریکاوری</span></div>
-          <div class="twin-stat"><b data-count="{{ twin.load }}"></b><span>بار تمرین</span></div>
+          {% if twin.has_data %}
+            <div class="twin-stat"><b data-count="{{ twin.readiness }}"></b><span>آمادگی</span></div>
+            <div class="twin-stat"><b data-count="{{ twin.fatigue }}"></b><span>خستگی</span></div>
+            <div class="twin-stat"><b data-count="{{ twin.recovery }}"></b><span>ریکاوری</span></div>
+            <div class="twin-stat"><b data-count="{{ twin.load }}"></b><span>بار تمرین</span></div>
+          {% else %}
+            <div class="twin-stat"><b>—</b><span>آمادگی</span></div>
+            <div class="twin-stat"><b>—</b><span>خستگی</span></div>
+            <div class="twin-stat"><b>—</b><span>ریکاوری</span></div>
+            <div class="twin-stat"><b>—</b><span>بار تمرین</span></div>
+          {% endif %}
         </div>
-        <div class="test-row"><span>ضربان استراحت</span><span class="val">{{ twin.resting_hr|default:"—" }} bpm</span></div>
-        <div class="test-row"><span>خواب</span><span class="val">{{ twin.sleep_h|default:"—" }} ساعت</span></div>
-        <div class="test-row"><span>HRV</span><span class="val">{{ twin.hrv|default:"—" }}</span></div>
+        <div class="twin-detail">
+          <div class="test-row"><span>ضربان استراحت</span><span class="val">{{ twin.resting_hr|default:"—" }} bpm</span></div>
+          <div class="test-row"><span>ضربان لحظه‌ای</span><span class="val"><span data-hud="live-hr">{{ twin.heart_rate|default_if_none:"—" }}</span> bpm</span></div>
+          <div class="test-row"><span>قدم</span><span class="val">{{ twin.steps|default_if_none:"—" }}</span></div>
+          <div class="test-row"><span>کالری فعال</span><span class="val">{{ twin.active_kcal|default_if_none:"—" }} kcal</span></div>
+          <div class="test-row"><span>دقیقهٔ تمرین</span><span class="val">{{ twin.workout_min|default_if_none:"—" }}</span></div>
+          <div class="test-row"><span>خواب</span><span class="val">{{ twin.sleep_h|default:"—" }} ساعت</span></div>
+          <div class="test-row"><span>HRV</span><span class="val">{{ twin.hrv|default:"—" }}</span></div>
+          <div class="test-row"><span>قد / وزن</span><span class="val">{{ boxer.height_cm|default:"—" }} cm / {{ boxer.weight_kg|default:"—" }} kg</span></div>
+          <div class="test-row"><span>دست برتر</span><span class="val">{{ boxer.get_stance_display }}</span></div>
+          <div class="test-row"><span>شاخه</span><span class="val">{{ boxer.get_branch_display }}</span></div>
+        </div>
         <div class="bars" style="margin-top:14px">
-          <div class="bar-row"><span>قدرت</span><div class="bar"><span style="width:{{ twin.power }}%"></span></div><span class="muted small">{{ twin.power }}</span></div>
-          <div class="bar-row"><span>سرعت</span><div class="bar"><span style="width:{{ twin.speed }}%"></span></div><span class="muted small">{{ twin.speed }}</span></div>
-          <div class="bar-row"><span>استقامت</span><div class="bar"><span style="width:{{ twin.endurance }}%"></span></div><span class="muted small">{{ twin.endurance }}</span></div>
-          <div class="bar-row"><span>تکنیک</span><div class="bar"><span style="width:{{ twin.technique }}%"></span></div><span class="muted small">{{ twin.technique }}</span></div>
+          {% if twin.has_data %}
+            <div class="bar-row"><span>قدرت</span><div class="bar"><span style="width:{{ twin.power }}%"></span></div><span class="muted small">{{ twin.power }}</span></div>
+            <div class="bar-row"><span>سرعت</span><div class="bar"><span style="width:{{ twin.speed }}%"></span></div><span class="muted small">{{ twin.speed }}</span></div>
+            <div class="bar-row"><span>استقامت</span><div class="bar"><span style="width:{{ twin.endurance }}%"></span></div><span class="muted small">{{ twin.endurance }}</span></div>
+            <div class="bar-row"><span>تکنیک</span><div class="bar"><span style="width:{{ twin.technique }}%"></span></div><span class="muted small">{{ twin.technique }}</span></div>
+          {% else %}
+            <p class="muted small" style="margin:0">قدرت، سرعت، استقامت و تکنیک پس از ثبت تست یا رسیدن دادهٔ سنسور نمایش داده می‌شوند.</p>
+          {% endif %}
         </div>
       </div>
     </div>
@@ -58,6 +131,10 @@
         <input type="range" name="weight_cut" min="0" max="6" step="0.5" value="0" oninput="document.getElementById('cutOut').value=this.value">
         <label>روزهای ریکاوری بیشتر: <output id="restOut">0</output></label>
         <input type="range" name="rest_days" min="0" max="3" step="1" value="0" oninput="document.getElementById('restOut').value=this.value">
+        <label>جلسه در هفته: <output id="sesOut">5</output></label>
+        <input type="range" name="sessions" min="2" max="9" step="1" value="5" oninput="document.getElementById('sesOut').value=this.value">
+        <label>بازهٔ پیش‌بینی (روز): <output id="daysOut">14</output></label>
+        <input type="range" name="days" min="7" max="42" step="7" value="14" oninput="document.getElementById('daysOut').value=this.value">
         <button class="btn btn--primary" type="submit" style="margin-top:16px">اجرای سناریو</button>
       </form>
 
@@ -66,6 +143,15 @@
         {% if scenario %}
           <h3>{{ scenario.name }}</h3>
           <p class="pill pill--{{ scenario.result.level }}">{{ scenario.result.verdict }}</p>
+          <div class="test-row"><span>ریسک آسیب ({{ scenario.result.days }} روز)</span><span class="val">{{ scenario.result.risk }}٪ · {{ scenario.result.risk_level }}</span></div>
+          <div class="test-row"><span>نسبت بار حاد به مزمن (ACWR)</span><span class="val">{{ scenario.result.acwr }}</span></div>
+          <div class="test-row"><span>کاهش وزن بی‌خطر در این بازه</span><span class="val">{{ scenario.result.safe_cut_kg }} kg {% if scenario.result.cut_excess_kg > 0 %} ({{ scenario.result.cut_excess_kg }} kg بیش از حد) {% endif %}</span></div>
+          <div class="test-row"><span>اعتماد پیش‌بینی</span><span class="val">{% widthratio scenario.result.confidence 1 100 %}٪</span></div>
+          <svg viewBox="0 0 300 70" width="100%" height="70" preserveAspectRatio="none" style="margin-top:10px;background:rgba(255,255,255,.04);border-radius:8px">
+            <polyline points="{{ scenario.result.spark.readiness }}" fill="none" stroke="#7c5cff" stroke-width="2"/>
+            <polyline points="{{ scenario.result.spark.fatigue }}" fill="none" stroke="#ff5c7c" stroke-width="2" stroke-dasharray="4 3"/>
+          </svg>
+          <p class="muted small">— آمادگی&nbsp;&nbsp;&nbsp;- - خستگی ({{ scenario.result.days }} روز)</p>
           <table class="table" style="margin-top:12px">
             <thead><tr><th>شاخص</th><th>الان</th><th>پیش‌بینی</th><th>تغییر</th></tr></thead>
             <tbody>
@@ -75,6 +161,14 @@
             <tr><td>عملکرد</td><td>{{ scenario.result.current.performance }}</td><td>{{ scenario.result.projected.performance }}</td><td>{{ scenario.result.delta.performance }}</td></tr>
             </tbody>
           </table>
+          {% if scenario.result.recommendations %}
+          <div style="margin-top:14px">
+            <span class="card__tag">پیشنهادها</span>
+            <ul class="muted small" style="padding-right:18px;margin-top:8px">
+              {% for r in scenario.result.recommendations %}<li style="margin-bottom:6px">{{ r }}</li>{% endfor %}
+            </ul>
+          </div>
+          {% endif %}
         {% else %}
           <p class="muted">هنوز سناریویی اجرا نکرده‌ای. با فرم کنار شروع کن.</p>
         {% endif %}
@@ -88,17 +182,120 @@
     <div class="section__head" style="margin-top:44px"><div class="kicker">اتصال به گوشی و ساعت</div><h2>دستگاه‌ها و کانال‌های ارتباطی</h2></div>
     <div class="grid grid-3">
       <div class="card" data-reveal>
+        <span class="card__tag">دادهٔ واقعی از ساعت و سنسور</span>
+        <p class="muted small">این آدرس مخصوص توست؛ ساعت، اپ سلامت یا ضربان‌ساز با فرستادن داده به آن، دوقلوی دیجیتال را زنده به‌روز می‌کند.</p>
+        <div class="test-row"><span>آدرس دریافت داده</span><span class="val small" style="word-break:break-all">{{ ingest_url }}</span></div>
+        <div class="test-row"><span>توکن تو</span><span class="val small"><code id="ingestToken">{{ ingest_token }}</code></span></div>
+        <button class="btn btn--line btn--sm" type="button" id="copyIngestBtn">کپی آدرس کامل</button>
+        <p class="muted small" style="margin-top:10px">پارامترها: <code>resting_hr</code>، <code>hr</code>، <code>hrv</code>، <code>sleep_h</code>، <code>weight_kg</code>، <code>steps</code>، <code>active_kcal</code>، <code>workout_min</code>، <code>max_hr</code>. با GET یا POST JSON بفرست.</p>
+        <hr>
+        <p class="muted small"><b>ضربان‌ساز بلوتوث (Web Bluetooth):</b></p>
+        <button class="btn btn--gold btn--sm" type="button" id="bleConnectBtn">اتصال به ضربان‌ساز بلوتوث</button>
+        <span class="muted small" id="bleStatus">آماده</span>
+        <div class="hud-panel hud-panel--hr" style="margin-top:10px">
+          <div class="hud-panel__title">ضربان زنده</div>
+          <div class="hud-hr"><span id="bleHr">—</span><i>bpm</i></div>
+          <div class="muted small" style="margin-top:4px">HRV از خود سنسور: <span id="liveHrv">—</span> میلی‌ثانیه</div>
+        </div>
+        <p class="muted small" style="margin-top:6px">از این دکمه فقط <b>ضربان زنده</b> می‌آید (و اگر سنسور بفرستد، HRV). قدم، خواب، کالری و وزن از این کانال نمی‌آید؛ آن‌ها را با خروجی فایل اپ سلامت یا آدرس دریافت داده بده.</p>
+        <p class="muted small" style="margin-top:10px">Web Bluetooth فقط در Chrome/Edge و روی اتصال امن HTTPS کار می‌کند. روی HTTP می‌توانی از آدرس دریافت دادهٔ بالا یا Health Connect استفاده کنی.</p>
+      </div>
+
+      <div class="card" data-reveal>
+        <span class="card__tag">وارد کردن داده از اپ سلامت</span>
+        <p class="muted small">سایت نمی‌تواند مستقیم داخل Health Connect یا Google Fit را بخواند، چون دادهٔ آن‌ها روی گوشی می‌ماند و فقط یک اپ اندروید با کتابخانهٔ گوگل به آن دسترسی دارد. راه واقعی که همین حالا کار می‌کند: از اپ سلامت خروجی بگیر و فایل را همین‌جا بده؛ هر عدد مستقیم از فایل خوانده می‌شود و هیچ عددی ساخته نمی‌شود.</p>
+        <form method="post" action="{% url 'twin_health_import' %}" enctype="multipart/form-data" style="margin-top:10px">
+          {% csrf_token %}
+          <input class="input" type="file" name="file" accept=".xml,.json,.csv,.txt,.zip" required>
+          <button class="btn btn--gold btn--sm" type="submit" style="margin-top:8px">خواندن فایل و ثبت داده</button>
+        </form>
+        {% if health_import %}
+          <div class="test-row"><span>آخرین فایل</span><span class="val">{{ health_import.kind }} · {{ health_import.days }} روز</span></div>
+          <div class="test-row"><span>بازهٔ داده</span><span class="val">{{ health_import.first }} تا {{ health_import.last }}</span></div>
+          {% if health_import.found %}<p class="muted small">یافته‌ها: {{ health_import.found }}</p>{% endif %}
+        {% endif %}
+        <hr>
+        <p class="muted small"><b>خواندن مستقیم از Health Connect (Google Health):</b> در اپ اندروید باشگاه، اپ خودش با اجازهٔ تو داده را از Health Connect می‌خواند و می‌فرستد.</p>
+        <button class="btn btn--gold btn--sm" type="button" id="hcPermBtn">اجازهٔ دسترسی به Health Connect</button>
+        <button class="btn btn--primary btn--sm" type="button" id="hcSyncBtn">خواندن داده از Health Connect</button>
+        <button class="btn btn--line btn--sm" type="button" id="hcDiagBtn">گزارش وضعیت گوشی</button>
+        <div class="muted small" id="hcStatus" style="margin-top:6px">در مرورگر کار نمی‌کند؛ فقط در اپ اندروید نسخهٔ ۱٫۴ به بالا.</div>
+
+        <details style="margin-top:10px">
+          <summary class="muted small">چطور از اپ سلامت خروجی بگیرم؟</summary>
+          <ol class="muted small" style="margin-top:8px">
+            <li><b>Health Connect (اندروید):</b> اپ Health Connect را باز کن → مدیریت داده → «صدور داده» (Export data). همان فایل ZIP را بدون باز کردن همین‌جا بده؛ خودش باز و خوانده می‌شود.</li>
+            <li><b>Google Fit:</b> تنظیمات Google Fit → «صدور داده»/Export → خروجی را دانلود کن و فایل CSV یا JSON را بده.</li>
+            <li><b>Apple Health (آیفون):</b> اپ Health → تصویر پروفایل → «صدور همهٔ داده‌های سلامت» → فایل <code>export.xml</code> داخل ZIP را بده.</li>
+            <li><b>سامسونگ / گارمین / استراوا:</b> از اپ، خروجی CSV بگیر (تاریخ، ضربان، خواب، قدم، کالری، دقیقهٔ تمرین) و همین‌جا بده.</li>
+            <li><b>ساعت یا ضربان‌بند با بلوتوث:</b> اگر حالت «پخش ضربان» دارد، با دکمهٔ «اتصال به ضربان‌ساز بلوتوث» بالای همین صفحه مستقیم وصل می‌شود.</li>
+          </ol>
+        </details>
+        <p class="muted small" style="margin-top:8px">ستون‌های شناخته‌شده در CSV/JSON: <code>date</code>، <code>resting_hr</code>، <code>hrv</code>، <code>sleep_h</code>، <code>steps</code>، <code>active_kcal</code>، <code>workout_min</code>، <code>weight_kg</code>، <code>max_hr</code>، <code>heart_rate</code>.</p>
+      </div>
+
+      <div class="card" data-reveal>
+        <span class="card__tag">ترکیب بدن و شکل دوقلو</span>
+        {% if missing_core %}
+          <p class="muted small" style="background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.35);border-radius:10px;padding:9px 11px">
+            قد و وزن ثبت نشده است؛ پس شکل با مدل پیش‌فرض (۱۷۸ سانتی‌متر / ۷۶ کیلوگرم) ساخته می‌شود و شبیه تو نیست.
+            قد و وزن را در فرم «اندازه‌های بدن» پایین‌تر وارد کن.
+          </p>
+        {% endif %}
+        {% if anny_url %}
+        <p class="muted small">شکل سه‌بعدی با مدل پژوهشی متن‌باز <b>Anny</b> (NAVER Labs) ساخته می‌شود: قد و وزن و دور کمر واقعی تو در مدل حل می‌شوند، عضله از FFMI، سن و جنسیت از پروفایل. روش چربی: {{ body.method }}.</p>
+        {% else %}
+        <p class="muted small">شکل سه‌بعدی از تخمین ترکیب بدن ساخته می‌شود: شانه و سینه از تودهٔ عضلانی (FFMI)، کمر و باسن از درصد چربی. روش: {{ body.method }}.</p>
+        {% endif %}
+        <div class="test-row"><span>شاخص تودهٔ بدنی (BMI)</span><span class="val">{{ body.bmi }}</span></div>
+        <div class="test-row"><span>درصد چربی بدن (تخمینی)</span><span class="val">{{ body.bf }}٪</span></div>
+        <div class="test-row"><span>شاخص تودهٔ بدون چربی (FFMI)</span><span class="val">{{ body.ffmi }}</span></div>
+        <div class="test-row"><span>تودهٔ عضلانی / چربی</span><span class="val">{{ body.lean_mass }} / {{ body.fat_mass }} kg</span></div>
+        <div class="test-row"><span>تیپ بدنی</span><span class="val pill">{{ body.shape }}</span></div>
+      </div>
+
+      <div class="card" data-reveal>
+        <span class="card__tag">اندازه‌های بدن (برای شکل دقیق‌تر)</span>
+        <p class="muted small">با این اندازه‌ها درصد چربی با روش علمی‌تر (US Navy) حساب می‌شود و شکل بدن واقعی‌تر می‌شود. خالی بگذاری هم تخمینی محاسبه می‌شود.</p>
+        <form class="form" method="post" action="{% url 'twin_body_measure' %}">{% csrf_token %}
+          <div class="grid grid-3" style="gap:10px">
+            <div><label>قد (cm)</label><input name="height_cm" inputmode="numeric" value="{{ boxer.height_cm|default_if_none:'' }}" placeholder="۱۷۸"></div>
+            <div><label>وزن (kg)</label><input name="weight_kg" inputmode="numeric" value="{{ boxer.weight_kg|default_if_none:'' }}" placeholder="۷۵"></div>
+            <div><label>سال تولد</label><input name="birth_year" inputmode="numeric" value="{% if boxer.birth_date %}{{ boxer.birth_date|date:'Y' }}{% endif %}" placeholder="۱۹۹۸"></div>
+          </div>
+          <label>جنسیت</label>
+          <select name="sex">
+            {% for value, label in sex_choices %}<option value="{{ value }}" {% if boxer.sex == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <div class="grid grid-3" style="gap:10px;margin-top:10px">
+            <div><label>دور گردن (cm)</label><input name="neck_cm" inputmode="numeric" value="{{ boxer.neck_cm|default_if_none:'' }}"></div>
+            <div><label>دور سینه (cm)</label><input name="chest_cm" inputmode="numeric" value="{{ boxer.chest_cm|default_if_none:'' }}"></div>
+            <div><label>دور کمر (cm)</label><input name="waist_cm" inputmode="numeric" value="{{ boxer.waist_cm|default_if_none:'' }}"></div>
+            <div><label>دور باسن (cm)</label><input name="hip_cm" inputmode="numeric" value="{{ boxer.hip_cm|default_if_none:'' }}"></div>
+            <div><label>دور بازو (cm)</label><input name="bicep_cm" inputmode="numeric" value="{{ boxer.bicep_cm|default_if_none:'' }}"></div>
+            <div><label>دور ران (cm)</label><input name="thigh_cm" inputmode="numeric" value="{{ boxer.thigh_cm|default_if_none:'' }}"></div>
+          </div>
+          <button class="btn btn--primary" type="submit" style="margin-top:14px">ذخیره و بازسازی شکل</button>
+        </form>
+        <form method="post" action="{% url 'twin_mesh_reset' %}" style="margin-top:8px">{% csrf_token %}
+          <button class="btn btn--line btn--sm" type="submit">بازسازی شکل از اندازه‌های فعلی</button>
+        </form>
+      </div>
+
+      <div class="card" data-reveal>
         <span class="card__tag">دستگاه‌های من</span>
         {% for d in devices %}
           <div class="test-row">
             <span>{{ d.name }} <span class="muted small">({{ d.get_kind_display }})</span></span>
             <span class="val">
-              {% if d.is_connected %}<span class="pill pill--ok">وصل</span>{% else %}<span class="pill">قطع</span>{% endif %}
+              {% if d.is_connected %}<span class="pill">ثبت‌شده</span>{% else %}<span class="pill">غیرفعال</span>{% endif %}
               <form method="post" action="{% url 'device_toggle' d.id %}" style="display:inline">{% csrf_token %}<button class="btn btn--line btn--sm" type="submit">تغییر</button></form>
               <form method="post" action="{% url 'device_delete' d.id %}" style="display:inline">{% csrf_token %}<button class="btn btn--line btn--sm" type="submit">حذف</button></form>
             </span>
           </div>
-        {% empty %}<p class="muted small">هنوز دستگاهی وصل نکرده‌ای.</p>{% endfor %}
+        {% empty %}<p class="muted small">هنوز دستگاهی ثبت نکرده‌ای.</p>{% endfor %}
+        <p class="muted small">این فهرست دفترچهٔ دستگاه‌های توست؛ «ثبت‌شده» یعنی در فهرست هست، نه اینکه همین حالا وصل باشد.
+          اتصال زنده فقط از «اتصال به ضربان‌ساز بلوتوث» یا آدرس دریافت داده بالا معلوم می‌شود.</p>
         <form method="post" action="{% url 'device_add' %}" style="margin-top:12px">{% csrf_token %}
           <select name="kind" class="input">{% for v, label in device_kinds %}<option value="{{ v }}">{{ label }}</option>{% endfor %}</select>
           <input class="input" name="name" placeholder="نام دستگاه (مثلاً ساعت گلکسی)">
@@ -161,7 +358,35 @@
     {% if unread %}<form method="post" action="{% url 'alerts_read' %}" style="margin-top:10px">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">همه را خوانده‌شده کن</button></form>{% endif %}
   </div>
 </section>
-<script id="twinData" type="application/json">{"readiness": {{ twin.readiness }}, "fatigue": {{ twin.fatigue }}, "level": "{{ twin.level }}"}</script>
-<script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
-<script src="{% static 'js/twin.js' %}"></script>
+<script id="twinData" type="application/json">{
+  "readiness": {{ twin.readiness }},
+  "fatigue": {{ twin.fatigue }},
+  "recovery": {{ twin.recovery }},
+  "load": {{ twin.load }},
+  "power": {{ twin.power }},
+  "speed": {{ twin.speed }},
+  "endurance": {{ twin.endurance }},
+  "technique": {{ twin.technique }},
+  "resting_hr": {{ twin.resting_hr|default_if_none:"null" }},
+  "sleep_h": {{ twin.sleep_h|default_if_none:"null" }},
+  "hrv": {{ twin.hrv|default_if_none:"null" }},
+  "level": "{{ twin.level }}",
+  "height_cm": {{ boxer.height_cm|default_if_none:"null" }},
+  "weight_kg": {{ boxer.weight_kg|default_if_none:"null" }},
+  "stance": "{{ boxer.stance }}",
+  "branch": "{{ boxer.branch }}",
+  "face_photo": "{% if face_url %}{{ face_url }}{% endif %}",
+  "ingest_token": "{{ ingest_token }}",
+  "ingest_url": "{{ ingest_url }}",
+  "is_default": {% if boxer.height_cm %}false{% else %}true{% endif %},
+  "has_data": {% if twin.has_data %}true{% else %}false{% endif %},
+  "body_factors": {{ body_json|safe }},
+  "anny_url": "{{ anny_url }}",
+  "anny_joints_url": "{{ anny_joints_url }}",
+  "injuries": []
+}</script>
+<script src="{% static 'vendor/three137.min.js' %}"></script>
+<script src="{% static 'vendor/GLTFLoader.js' %}"></script>
+<script src="{% static 'vendor/human-data.js' %}"></script>
+<script src="{% static 'js/twin.js' %}?v=32"></script>
 {% endblock %}

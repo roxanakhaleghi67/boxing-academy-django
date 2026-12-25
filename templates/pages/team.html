@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}تیم مربیان — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><div class="kicker">پنل سر مربی</div><h2>اجازهٔ مشاهدهٔ اطلاعات ورزشکاران</h2>
+      <p class="muted">مربی و کمک مربی فقط با اجازهٔ سر مربی می‌توانند اطلاعات ورزشکاران را ببینند. تأیید نهایی هر برنامهٔ تمرینی و غذایی هم با سر مربی است.</p>
+    </div>
+    <table class="table">
+      <thead><tr><th>مربی</th><th>نقش‌ها</th><th>اجازهٔ مشاهده</th><th></th></tr></thead>
+      <tbody>
+      {% for c in coaches %}
+        <tr>
+          <td>{{ c.display_name|default:c.username }}</td>
+          <td>{% for r in c.roles.all %}{{ r.get_name_display }}{% if not forloop.last %}، {% endif %}{% endfor %}</td>
+          <td>{% if c.view_granted %}✓ دارد{% else %}— ندارد{% endif %}</td>
+          <td>
+            <form method="post">{% csrf_token %}
+              <input type="hidden" name="user_id" value="{{ c.pk }}">
+              <button class="btn btn--sm {% if c.view_granted %}btn--ghost{% else %}btn--primary{% endif %}" type="submit" name="grant" value="{% if c.view_granted %}0{% else %}1{% endif %}">
+                {% if c.view_granted %}لغو اجازه{% else %}دادن اجازه{% endif %}
+              </button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="muted">مربی‌ای ثبت نشده است.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

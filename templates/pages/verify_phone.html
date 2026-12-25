@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}تأیید موبایل — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap" style="max-width:520px">
+    <div class="section__head"><div class="kicker">یک قدم مانده</div><h2>تأیید شمارهٔ موبایل</h2>
+      <p class="muted">کد ۶ رقمی به شمارهٔ <b dir="ltr">{{ phone }}</b> پیامک شد. کد تا ۵ دقیقه معتبر است.</p>
+    </div>
+    <form class="form" method="post">{% csrf_token %}
+      <label>{{ form.code.label }}</label>{{ form.code }}
+      {% if form.code.errors %}<div class="helptext" style="color:#8fd0ff">{{ form.code.errors|striptags }}</div>{% endif %}
+      <div style="margin-top:16px;display:flex;gap:10px">
+        <button class="btn btn--primary" type="submit">تأیید کد</button>
+        <button class="btn btn--ghost" type="submit" name="resend" value="1">ارسال دوبارهٔ کد</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

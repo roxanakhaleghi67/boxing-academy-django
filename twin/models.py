@@ -90,6 +90,12 @@ class TwinSnapshot(models.Model):
     resting_hr = models.PositiveSmallIntegerField("ضربان استراحت", null=True, blank=True)
     sleep_h = models.DecimalField("خواب (ساعت)", max_digits=4, decimal_places=1, null=True, blank=True)
     hrv = models.PositiveSmallIntegerField("HRV", null=True, blank=True)
+    # Real sensor fields (phone / watch / Bluetooth chest strap).
+    heart_rate = models.PositiveSmallIntegerField("ضربان لحظه‌ای", null=True, blank=True)
+    max_hr = models.PositiveSmallIntegerField("حداکثر ضربان", null=True, blank=True)
+    steps = models.PositiveIntegerField("قدم", null=True, blank=True)
+    active_kcal = models.PositiveIntegerField("کالری فعال", null=True, blank=True)
+    workout_min = models.PositiveSmallIntegerField("دقیقهٔ تمرین", null=True, blank=True)
     source = models.CharField("منبع", max_length=40, default="simulated")
     note = models.CharField("یادداشت", max_length=160, blank=True)
 

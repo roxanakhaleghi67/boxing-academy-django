@@ -1,24 +1,36 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import BoxerProfile, User
+from .models import BoxerProfile, PhoneVerification, Role, User
 
 admin.site.site_header = "پنل مدیریت آکادمی بوکس خالقی"
 admin.site.site_title = "مدیریت خالقی"
 admin.site.index_title = "همهٔ بخش‌ها را از این‌جا مدیریت کنید"
 
 
+@admin.register(Role)
+class RoleAdmin(admin.ModelAdmin):
+    list_display = ("name",)
+
+
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
-    list_display = ("username", "display_name", "role", "is_staff", "is_active")
-    list_filter = ("role", "is_staff", "is_superuser", "is_active")
+    list_display = ("username", "display_name", "phone", "access_approved", "is_staff", "is_active")
+    list_filter = ("access_approved", "phone_verified", "view_granted", "is_staff", "is_superuser", "is_active")
+    filter_horizontal = ("roles", "groups", "user_permissions")
     search_fields = ("username", "display_name", "first_name", "last_name", "phone", "email")
     fieldsets = UserAdmin.fieldsets + (
-        ("نقش و مشخصات", {"fields": ("role", "display_name", "phone")}),
+        ("نقش و مشخصات", {"fields": ("roles", "display_name", "phone", "phone_verified", "access_approved", "view_granted")}),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
-        ("نقش و مشخصات", {"fields": ("role", "display_name", "phone")}),
+        ("نقش و مشخصات", {"fields": ("roles", "display_name", "phone")}),
     )
+
+
+@admin.register(PhoneVerification)
+class PhoneVerificationAdmin(admin.ModelAdmin):
+    list_display = ("phone", "code", "verified", "tries", "created_at")
+    list_filter = ("verified",)
 
 
 @admin.register(BoxerProfile)

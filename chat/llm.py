@@ -11,6 +11,19 @@ import urllib.request
 
 from django.conf import settings
 
+# Aya (and other chat models) leak their raw end-of-turn token into the text;
+# stop on it so the reply ends cleanly.
+STOP_TOKENS = [
+    "<|END_OF_TURN_TOKEN|>", "<|START_OF_TURN_TOKEN|>",
+    "<|END_OF_TEXT|>", "<|START_OF_TEXT|>",
+]
+
+
+def _ollama_options(**extra):
+    opts = {"temperature": 0.4, "num_predict": 300, "stop": STOP_TOKENS}
+    opts.update(extra)
+    return opts
+
 
 def _post(url, payload, headers=None, timeout=None):
     req = urllib.request.Request(
@@ -35,7 +48,7 @@ def available():
         return False
 
 
-def generate(system, user, timeout=None):
+def generate(system, user, timeout=None, options=None):
     """Return the model's text, or None when it is unreachable or too slow."""
     if not getattr(settings, "AI_ENABLED", False):
         return None
@@ -49,7 +62,7 @@ def generate(system, user, timeout=None):
                     "model": settings.OLLAMA_MODEL,
                     "stream": False,
                     "think": False,
-                    "options": {"temperature": 0.4, "num_predict": 450},
+                    "options": _ollama_options(**(options or {})),
                     "messages": [
                         {"role": "system", "content": system},
                         {"role": "user", "content": user},
@@ -64,7 +77,7 @@ def generate(system, user, timeout=None):
                 {
                     "model": settings.LLM_MODEL,
                     "temperature": 0.4,
-                    "max_tokens": 450,
+                    "max_tokens": 320,
                     "messages": [
                         {"role": "system", "content": system},
                         {"role": "user", "content": user},
@@ -77,3 +90,51 @@ def generate(system, user, timeout=None):
         return text or None
     except Exception:
         return None
+
+
+def generate_stream(system, user, timeout=None, options=None):
+    """Yield the model's text piece by piece, for live typing in the chat.
+
+    Yields nothing when the model is unreachable, so the caller can fall back.
+    """
+    if not getattr(settings, "AI_ENABLED", False):
+        return
+    provider = getattr(settings, "LLM_PROVIDER", "ollama")
+    timeout = timeout or settings.AI_TIMEOUT
+    try:
+        if provider != "ollama":
+            text = generate(system, user, timeout=timeout)
+            if text:
+                yield text
+            return
+        payload = {
+            "model": settings.OLLAMA_MODEL,
+            "stream": True,
+            "think": False,
+            "options": _ollama_options(**(options or {})),
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+        }
+        req = urllib.request.Request(
+            settings.OLLAMA_URL.rstrip("/") + "/api/chat",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            for raw in r:
+                line = raw.strip()
+                if not line:
+                    continue
+                try:
+                    obj = json.loads(line.decode("utf-8"))
+                except Exception:
+                    continue
+                piece = (obj.get("message") or {}).get("content", "")
+                if piece:
+                    yield piece
+                if obj.get("done"):
+                    break
+    except Exception:
+        return

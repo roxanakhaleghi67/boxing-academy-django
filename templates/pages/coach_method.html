@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}دانش سرمربی — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head">
+      <div class="kicker">مغز سیستم</div>
+      <h2>دانش و روش سرمربی</h2>
+      <p>هر چیزی که اینجا بنویسی، هوش مصنوعی سایت اول از همه از آن استفاده می‌کند: در چت ورزشکاران، در تحلیل مقاله و خبر و در توضیح هر حرکت. چیزهایی که خودِ سرمربی می‌گوید بر همهٔ منابع عمومی مقدم است.</p>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <span class="card__tag">چطور پر کنم؟</span>
+        <ul class="check-list">
+          <li>اصل‌های تمرینی باشگاه: نظم هفته، حجم، شدت، استراحت و ریکاوری.</li>
+          <li>فلسفهٔ فنی: گارد، فاصله، ریتم، سبک مبارزه و اولویت‌های آموزش نوجوان.</li>
+          <li>شرط‌های آمادگی برای مسابقه و معیارهای انتخاب ترکیب.</li>
+          <li>تغذیه و وزن‌کشی سالم، و کار با ورزشکار آسیب‌دیده.</li>
+          <li>هر جمله باید دستور روشن باشد؛ هوش مصنوعی همان را به ورزشکار می‌گوید.</li>
+        </ul>
+      </div>
+
+      {% if can_edit %}
+      <div class="card">
+        <span class="card__tag">افزودن متن تازه</span>
+        <form method="post">
+          {% csrf_token %}
+          <label>عنوان<input class="input" name="title" required placeholder="مثلاً: اصل‌های برنامهٔ هفتگی نوجوانان"></label>
+          <label>نویسنده / منبع<input class="input" name="author" placeholder="سرمربی باشگاه"></label>
+          <label>توضیح یک‌خطی<input class="input" name="description" maxlength="300"></label>
+          <label>متن کامل<textarea class="input" name="body" rows="9" placeholder="روش، دلیل، و دستور عملی…"></textarea></label>
+          <p style="margin-top:12px"><button class="btn btn--primary btn--sm" type="submit">ثبت در دانش سرمربی</button></p>
+        </form>
+      </div>
+      {% else %}
+      <div class="card"><p class="muted">فقط سرمربی و مدیر می‌توانند متن تازه اضافه کنند. این صفحه برای مطالعهٔ ورزشکاران باز است.</p></div>
+      {% endif %}
+    </div>
+
+    <h3 style="margin-top:26px">متن‌های ثبت‌شده</h3>
+    {% for n in notes %}
+      <div class="card" style="margin-bottom:12px">
+        <span class="card__tag">{% if n.author %}{{ n.author }}{% else %}روش سرمربی{% endif %}</span>
+        <h3>{{ n.title }}</h3>
+        {% if n.description %}<p class="muted small">{{ n.description }}</p>{% endif %}
+        <div class="prose">{{ n.body|linebreaks }}</div>
+      </div>
+    {% empty %}
+      <p class="muted">هنوز متنی ثبت نشده است. تا آن زمان هوش مصنوعی از مقاله‌ها، کتاب‌های علمی و مقالات تأییدشده استفاده می‌کند و در پاسخ می‌گوید بر پایهٔ چه منبعی جواب داده است.</p>
+    {% endfor %}
+
+    <p><a class="btn btn--ghost" href="{% url 'system_intro' %}">معرفی سیستم برای ارگان‌ها و دانشگاه‌ها</a></p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}اپ اندروید باشگاه — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap prose">
+    <div class="section__head" style="margin-bottom:8px"><div class="kicker">اپلیکیشن</div><h2>اپ اندروید باشگاه بوکس خالقی</h2>
+      <p>همان سایت، داخل یک اپ سبک؛ به‌علاوهٔ اتصال مستقیم به سنسور ضربان قلب با بلوتوث. روی گوشی اندروید نصب می‌شود و آیکون باشگاه روی صفحهٔ اصلی می‌آید.</p></div>
+
+    <div class="card" id="appUpdateBox" data-latest="{{ app_release.code }}"
+         data-latest-name="{{ app_release.name }}" data-apk="{{ app_release.url }}" style="margin-bottom:14px">
+      <span class="card__tag">نسخهٔ {{ app_release.name }}{% if app_release.at %} · {{ app_release.at|date:"Y/m/d" }}{% endif %}</span>
+      {% if app_release.notes %}
+        <ul class="muted small" style="padding-right:16px;margin:6px 0">
+          {% for n in app_release.notes %}<li>{{ n }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      <p class="muted small" id="appUpdateNote">اگر همین صفحه را داخل اپ باز کرده‌ای، دکمهٔ زیر خودش نسخهٔ تازه را نصب می‌کند.</p>
+      <p style="margin:0"><a class="btn btn--primary" id="appUpdateBtn" href="{{ app_release.url }}" download>دانلود / به‌روزرسانی APK</a>
+         <span class="muted small" style="margin-inline-start:10px">{% if app_release.size %}حجم {{ app_release.size }} · {% endif %}اندروید ۸ و بالاتر</span></p>
+    </div>
+
+    <h2>نصب در سه گام</h2>
+    <ol>
+      <li>دکمهٔ دانلود را بزن؛ فایل `boxing-academy.apk` ذخیره می‌شود.</li>
+      <li>فایل را از اعلان یا پوشهٔ Downloads باز کن. اندروید می‌پرسد «نصب از منابع ناشناس»؛ اجازه بده (این پیام برای همهٔ اپ‌های خارج از گوگل‌پلی است).</li>
+      <li>نصب کن و باز کن؛ صفحهٔ ورود سایت می‌آید. با همان نام کاربری و رمز سایت وارد شو.</li>
+    </ol>
+
+    <h2>چه کاری می‌کند</h2>
+    <ul>
+      <li>همهٔ بخش‌های سایت: کلاس‌ها، برنامهٔ تمرین و غذا، مقالات، اخبار، فروشگاه و دوقلوی دیجیتال.</li>
+      <li>آپلود عکس برگهٔ تست و عکس پروفایل از داخل اپ.</li>
+      <li><b>بلوتوث ضربان قلب:</b> در صفحهٔ دوقلو دکمهٔ «اتصال به ضربان‌ساز بلوتوث» را بزن؛ اپ خودش سنسور یا ساعت را پیدا می‌کند و ضربان را هر ۱۰ ثانیه به سایت می‌فرستد.</li>
+      <li>دکمهٔ برگشت گوشی داخل سایت کار می‌کند و صفحه از اول باز نمی‌شود.</li>
+    </ul>
+
+    <h2>دسترسی‌هایی که می‌خواهد و چرا</h2>
+    <ul>
+      <li><b>اینترنت:</b> برای بازکردن سایت.</li>
+      <li><b>بلوتوث (و موقعیت در اندروید قدیمی‌تر):</b> فقط برای پیدا کردن سنسور ضربان؛ اپ موقعیت مکانی را ذخیره یا ارسال نمی‌کند.</li>
+    </ul>
+
+    <h2>اگر نصب نشد</h2>
+    <ul>
+      <li>بعضی گوشی‌ها نصب APK را در تنظیمات مسدود کرده‌اند: «نصب برنامه‌های ناشناس» را برای مرورگر یا فایل‌منیجر روشن کن.</li>
+      <li>اگر خطای «برنامه نصب نشد» دیدی، نسخهٔ قبلی را پاک کن و دوباره نصب کن.</li>
+      <li>نسخهٔ iOS نه؛ برای آیفون از سایت استفاده کن و «افزودن به صفحهٔ اصلی» را بزن.</li>
+    </ul>
+
+    <p class="muted small">این نسخه امضای داخلی دارد (نصب مستقیم، نه گوگل‌پلی). برای انتشار در گوگل‌پلی به حساب توسعه‌دهنده و بازبینی نیاز است؛ کد و مسیر ساخت در مخزن پروژه هست.</p>
+    <p><a class="btn btn--ghost" href="{% url 'guide' %}">راهنمای کامل ورزشکار</a></p>
+  </div>
+</section>
+{% endblock %}

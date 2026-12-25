@@ -1,10 +1,14 @@
 """Views for the digital twin, devices, channel links and alerts."""
+import json
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 
 from accounts.models import BoxerProfile
 from . import services
@@ -36,8 +40,127 @@ def lab(request):
         "unread": boxer.alerts.filter(is_read=False).count(),
         "platforms": ExternalProfile.Platform.choices,
         "device_kinds": Device.Kind.choices,
+        "face_url": boxer.face_photo.url if boxer.face_photo else "",
+        "body_url": boxer.body_photo.url if boxer.body_photo else "",
+        "ingest_token": boxer.ensure_ingest_token(),
+        "ingest_url": request.build_absolute_uri("/twin/ingest/"),
     }
+    try:
+        from . import anny_mesh as _anny
+        anny_ok = _anny.available()
+    except Exception:
+        anny_ok = False
+    # کلید اندازه‌ها داخل آدرس می‌آید تا مرورگر شکل قدیمی کش‌شده را نشان ندهد
+    try:
+        from . import anny_mesh as _am
+        mesh_key = _am.cache_key(boxer) if anny_ok else ""
+    except Exception:
+        mesh_key = ""
+    ctx["mesh_key"] = mesh_key
+    ctx["anny_url"] = (reverse("twin_mesh") + "?k=" + mesh_key) if anny_ok else ""
+    ctx["anny_joints_url"] = (reverse("twin_joints") + "?k=" + mesh_key) if anny_ok else ""
+    ctx["missing_core"] = not (boxer.height_cm and boxer.weight_kg)
+    ctx["health_import"] = request.session.pop("health_import", None)
+    body = services.body_composition(boxer)
+    ctx["body"] = body
+    ctx["body_json"] = json.dumps(body["factors"])
+    ctx["sex_choices"] = BoxerProfile.Sex.choices
     return render(request, "pages/lab.html", ctx)
+
+
+@login_required
+@require_POST
+def body_measure(request):
+    """ذخیرهٔ اندازه‌های دور بدن و جنسیت برای شکل واقعی‌تر دوقلو."""
+    boxer = _boxer(request.user)
+    if not boxer:
+        return redirect("dashboard")
+    fields = []
+    for name, lo, hi in (("height_cm", 90, 250), ("weight_kg", 25, 250)):
+        raw = (request.POST.get(name) or "").strip()
+        if raw == "":
+            continue
+        try:
+            value = max(lo, min(hi, int(float(raw))))
+        except ValueError:
+            continue
+        setattr(boxer, name, value)
+        fields.append(name)
+    year = (request.POST.get("birth_year") or "").strip()
+    if year:
+        try:
+            y = int(year)
+            if 1900 <= y <= 2020:
+                boxer.birth_date = boxer.birth_date.replace(year=y) if boxer.birth_date else timezone.now().date().replace(year=y, month=1, day=1)
+                fields.append("birth_date")
+        except (ValueError, TypeError):
+            pass
+    sex = request.POST.get("sex")
+    if sex in dict(BoxerProfile.Sex.choices):
+        boxer.sex = sex
+        fields.append("sex")
+    for name in ("neck_cm", "chest_cm", "waist_cm", "hip_cm", "bicep_cm", "thigh_cm"):
+        raw = (request.POST.get(name) or "").strip()
+        if raw == "":
+            continue
+        try:
+            value = max(0, min(200, int(float(raw))))
+        except ValueError:
+            continue
+        setattr(boxer, name, value or None)
+        fields.append(name)
+    if fields:
+        boxer.save(update_fields=fields)
+        from . import anny_mesh as am
+        am.reset(boxer)   # شکل با اندازه‌های تازه بازساخته می‌شود
+        messages.success(request, "اندازه‌ها ذخیره شد و شکل دوقلو با همین عددها بازسازی شد.")
+    return redirect("lab")
+
+
+@login_required
+@require_POST
+def mesh_reset(request):
+    """بازسازی دستی شکل سه‌بعدی از اندازه‌های فعلی."""
+    boxer = _boxer(request.user)
+    if not boxer:
+        return redirect("dashboard")
+    from . import anny_mesh as am
+    removed = am.reset(boxer)
+    if boxer.height_cm and boxer.weight_kg:
+        messages.success(request, f"شکل دوقلو از اندازه‌های تو بازسازی می‌شود ({removed} فایل قدیمی پاک شد). صفحه را تازه کن.")
+    else:
+        messages.warning(request, "قد و وزن ثبت نشده است؛ تا آن‌ها را وارد نکنی شکل با مدل پیش‌فرض ساخته می‌شود.")
+    return redirect("lab")
+
+
+@login_required
+@require_POST
+def photo_upload(request):
+    """بازسازی سه‌بعدی چهره فعلاً برداشته شده؛ این مسیر فقط برای سازگاری می‌ماند."""
+    messages.info(request, "بازسازی سه‌بعدی چهره فعلاً در دسترس نیست و برداشته شده است.")
+    return redirect("lab")
+
+
+def _photo_upload_disabled(request):
+    """(غیرفعال) آپلود عکس چهره؛ برای برگرداندن قابلیت در آینده نگه داشته شده."""
+    boxer = _boxer(request.user)
+    if not boxer:
+        return redirect("dashboard")
+    face = request.FILES.get("face_photo")
+    body = request.FILES.get("body_photo")
+    fields = []
+    if face:
+        boxer.face_photo = face
+        fields.append("face_photo")
+    if body:
+        boxer.body_photo = body
+        fields.append("body_photo")
+    if fields:
+        boxer.save(update_fields=fields)
+        messages.success(request, "عکس ثبت شد؛ همان عکس به‌شکل تقریبی روی سر مدل می‌نشیند (بازسازی سه‌بعدی چهره نیست).")
+    else:
+        messages.error(request, "عکسی انتخاب نشد.")
+    return redirect("lab")
 
 
 @login_required
@@ -65,6 +188,8 @@ def simulate_view(request):
         "kcal_delta": request.POST.get("kcal_delta") or 0,
         "weight_cut": request.POST.get("weight_cut") or 0,
         "rest_days": request.POST.get("rest_days") or 0,
+        "sessions": request.POST.get("sessions") or 5,
+        "days": request.POST.get("days") or 14,
     }
     result = services.simulate(boxer, params)
     name = request.POST.get("name") or "سناریوی بدون نام"
@@ -197,6 +322,125 @@ def scan(request):
     return redirect("coach_lab")
 
 
+_METRIC_RANGES = {
+    "resting_hr": (25, 220), "heart_rate": (25, 250), "max_hr": (40, 235),
+    "hrv": (5, 400), "sleep_h": (0, 24), "weight_kg": (25, 300),
+    "steps": (0, 200000), "active_kcal": (0, 20000), "workout_min": (0, 600),
+}
+
+
+def _clean_metrics(data):
+    out = {}
+    for key, (lo, hi) in _METRIC_RANGES.items():
+        v = data.get(key)
+        if v is None and key == "heart_rate":
+            v = data.get("hr")
+        num = services._num(v)
+        if num is not None and lo <= num <= hi:
+            out[key] = num
+    return out
+
+
+@login_required
+@require_POST
+def health_import(request):
+    """وارد کردن فایل خروجی اپ سلامت (Apple Health / Health Connect / Google Fit / Garmin)."""
+    from . import health
+
+    boxer = _boxer(request.user)
+    if not boxer:
+        return redirect("dashboard")
+    f = request.FILES.get("file")
+    if not f:
+        messages.error(request, "فایلی انتخاب نشد.")
+        return redirect("lab")
+    if f.size > 80 * 1024 * 1024:
+        messages.error(request, "فایل بزرگ‌تر از ۸۰ مگابایت است؛ خروجی کوچک‌تری بگیر.")
+        return redirect("lab")
+    raw = f.read()
+    try:
+        parsed, skipped, kind = health.detect_and_parse(f.name, raw)
+    except Exception as exc:
+        messages.error(request, f"فایل خوانده نشد ({type(exc).__name__}). قالب فایل را بررسی کن.")
+        return redirect("lab")
+    days = parsed.get("days") or {}
+    if not days:
+        messages.error(
+            request,
+            "در این فایل هیچ دادهٔ شناخته‌شده‌ای پیدا نشد. ستون‌های لازم: date و یکی از "
+            "resting_hr / hrv / sleep_h / steps / active_kcal / workout_min / weight_kg.",
+        )
+        return redirect("lab")
+    created = health.save_snapshots(boxer, parsed)
+    counts = parsed.get("counts") or {}
+    found = "، ".join(f"{health.METRIC_FA.get(k, k)} ({v} روز)" for k, v in counts.items())
+    request.session["health_import"] = {
+        "kind": kind, "days": created, "first": min(days), "last": max(days),
+        "found": found, "skipped": skipped,
+    }
+    messages.success(
+        request,
+        f"{created} روز دادهٔ واقعی از فایل {kind} ثبت شد ({min(days)} تا {max(days)}). {found}",
+    )
+    return redirect("lab")
+
+
+@csrf_exempt
+def ingest(request):
+    """Real device intake: a watch / Health Connect / Bluetooth / phone shortcut posts a reading.
+
+    Auth: per-athlete token in the JSON body, query string, X-Twin-Token header, or Bearer token.
+    Example JSON: {"token":"…","resting_hr":54,"hrv":62,"sleep_h":7.8,"steps":8200}
+    GET example: /twin/ingest/?token=…&steps=8200&sleep_h=7.8
+    """
+    if request.method not in ("GET", "POST"):
+        return JsonResponse({"ok": False, "error": "method_not_allowed"}, status=405)
+    data = {}
+    if request.method == "POST":
+        ctype = (request.content_type or "").lower()
+        if "json" in ctype:
+            try:
+                import json
+                data = json.loads(request.body.decode("utf-8") or "{}")
+            except Exception:
+                return JsonResponse({"ok": False, "error": "bad_json"}, status=400)
+        elif request.POST:
+            data = {k: v for k, v in request.POST.items()}
+        else:
+            try:
+                from urllib.parse import parse_qs
+                raw = request.body.decode("utf-8")
+                data = {k: v[0] for k, v in parse_qs(raw).items()}
+            except Exception:
+                data = {}
+    for k, v in request.GET.items():
+        data.setdefault(k, v)
+
+    token = (request.headers.get("X-Twin-Token") or "").strip()
+    auth = request.headers.get("Authorization") or ""
+    if not token and auth.lower().startswith("bearer "):
+        token = auth.split(" ", 1)[1].strip()
+    token = token or str(data.get("token") or "").strip()
+    if not token:
+        return JsonResponse({"ok": False, "error": "missing_token"}, status=403)
+    boxer = BoxerProfile.objects.filter(ingest_token=token).first()
+    if not boxer:
+        return JsonResponse({"ok": False, "error": "invalid_token"}, status=403)
+
+    metrics = _clean_metrics(data)
+    if not metrics:
+        return JsonResponse({"ok": False, "error": "no_readings"}, status=400)
+    snap = services.build_snapshot(boxer, source=str(data.get("source") or "device")[:38],
+                                   note=str(data.get("note") or "")[:150], metrics=metrics,
+                                   strict=True)
+    services.check_alerts(boxer, snap)
+    return JsonResponse({
+        "ok": True, "source": snap.source, "readiness": snap.readiness,
+        "fatigue": snap.fatigue, "recovery": snap.recovery, "level": snap.level,
+        "applied": metrics,
+    })
+
+
 @csrf_exempt
 def telegram_webhook(request):
     """Telegram bot entry point: an athlete sends the link code to connect, or asks the assistant."""
@@ -228,3 +472,40 @@ def telegram_webhook(request):
         reply = answer(text) if any(c.isalpha() for c in text) else "سلام! کد اتصال را بفرست یا سؤالت را بنویس."
         send_telegram(chat_id, reply)
     return JsonResponse({"ok": True})
+
+
+# --- research-grade body mesh (NAVER Anny, generated on demand) ---------------
+
+@login_required
+def anny_mesh(request):
+    """Return the athlete's Anny body mesh as a binary glTF (cached on disk)."""
+    boxer = _boxer(request.user)
+    if not boxer:
+        raise Http404("no athlete profile")
+    from . import anny_mesh as am
+    if not am.available():
+        raise Http404("anny is not installed")
+    try:
+        glb, _ = am.ensure(boxer)
+    except Exception:
+        return JsonResponse({"error": "mesh_unavailable"}, status=503)
+    resp = FileResponse(open(glb, "rb"), content_type="model/gltf-binary")
+    # آدرس با کلید اندازه‌ها می‌آید؛ کش مرورگر نباید شکل قدیمی را نگه دارد.
+    resp["Cache-Control"] = "private, no-store"
+    return resp
+
+
+@login_required
+def anny_joints(request):
+    """Joint positions + solved body stats for the Anny mesh."""
+    boxer = _boxer(request.user)
+    if not boxer:
+        raise Http404("no athlete profile")
+    from . import anny_mesh as am
+    if not am.available():
+        raise Http404("anny is not installed")
+    try:
+        _, meta = am.ensure(boxer)
+    except Exception:
+        return JsonResponse({"error": "mesh_unavailable"}, status=503)
+    return JsonResponse(json.loads(meta.read_text(encoding="utf-8")))

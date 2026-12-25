@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}مقایسهٔ حرکت — {{ tech.title }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head">
+      <div class="kicker">مقایسهٔ حرکت</div>
+      <h2>حرکت خودت را با مرجع مقایسه کن</h2>
+      <p>دوربین را طوری بگذار که تمام قد در کادر باشد و از روبه‌رو یا نیم‌رخ فیلم بگیری. تحلیل روی گوشی خودت انجام می‌شود؛ فیلم ضبط‌شده به سرور فرستاده نمی‌شود.</p>
+    </div>
+
+    <div class="compare-grid">
+      <div class="card">
+        <span class="card__tag">حرکت مرجع</span>
+        {% if tech.ref_src %}
+          <video id="refVideo" class="tech-video" controls playsinline preload="auto" muted src="{{ tech.ref_src }}"></video>
+          <p class="muted small" id="refState">برای شروع، دکمهٔ «تحلیل مرجع» را بزن.</p>
+          <button class="btn btn--line btn--sm" id="refBtn" type="button">تحلیل مرجع</button>
+        {% else %}
+          <video id="refVideo" class="tech-video" controls playsinline preload="auto" muted src="{% if tech.video_src %}{{ tech.video_src }}{% endif %}"></video>
+          <p class="muted small">برای این حرکت «فیلم مرجع مقایسه» ثبت نشده؛ مربی باید از پنل، فیلم مرجع را بارگذاری کند. تا آن زمان تحلیل حرکت خودت بدون مقایسه نشان داده می‌شود.</p>
+          <button class="btn btn--line btn--sm" id="refBtn" type="button">تحلیل همین فیلم</button>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <span class="card__tag">حرکت من</span>
+        <video id="meVideo" class="tech-video" playsinline muted></video>
+        <p class="muted small" id="meState">دوربین خاموش است.</p>
+        <button class="btn btn--primary btn--sm" id="camBtn" type="button">روشن‌کردن دوربین</button>
+        <button class="btn btn--line btn--sm" id="recBtn" type="button" disabled>ضبط ۴ ثانیه</button>
+        <label class="muted small" style="display:block;margin-top:8px">دست اجراکننده:
+          <select id="sideSel" class="input" style="max-width:190px">
+            <option value="near">سمت نزدیک به دوربین</option>
+            <option value="far">سمت دور از دوربین</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="card" id="resultCard" hidden>
+      <span class="card__tag">نتیجهٔ تحلیل</span>
+      <div id="summary"></div>
+      <div class="compare-chart"><canvas id="chart" width="900" height="300"></canvas></div>
+      <table class="table" id="angleTable"><thead><tr><th>سنجه</th><th>مرجع</th><th>تو</th><th>اختلاف</th></tr></thead><tbody></tbody></table>
+      <div id="feedback"></div>
+      <p class="muted small">این تحلیل خودکار است و جای چشم مربی را نمی‌گیرد. عددهای نهایی و تصمیم تمرینی را سرمربی تأیید می‌کند.</p>
+    </div>
+
+    <p><a class="btn btn--ghost" href="{% url 'technique_detail' tech.slug %}">بازگشت به توضیح حرکت</a></p>
+  </div>
+</section>
+
+<script src="{% static 'js/technique.js' %}?v=1"></script>
+<script>
+  window.TECH_COMPARE = { slug: "{{ tech.slug }}", hasRef: {% if tech.ref_src %}true{% else %}false{% endif %} };
+  if (window.initTechniqueCompare) window.initTechniqueCompare(window.TECH_COMPARE);
+</script>
+{% endblock %}

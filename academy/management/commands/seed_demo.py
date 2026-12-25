@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from accounts.models import User, BoxerProfile
+from accounts.models import User, BoxerProfile, Role
 from academy.models import Term, Test, TestScore, Benchmark
 from content.models import Article, NewsItem, Document, Feedback
 from schedule.models import ClassSession
@@ -143,15 +143,18 @@ class Command(BaseCommand):
                                      olympic_reference=Decimal(str(o)), is_sample_data=True)
 
         # users
-        coach, _ = User.objects.get_or_create(username="coach", defaults={"role": "coach", "display_name": "مربی آکادمی", "first_name": "کامران"})
-        coach.role = "coach"; coach.display_name = "مربی آکادمی"; coach.set_password("demo12345"); coach.save()
-        manager, _ = User.objects.get_or_create(username="manager", defaults={"role": "manager", "display_name": "مدیر آکادمی"})
-        manager.role = "manager"; manager.set_password("demo12345"); manager.is_staff = True; manager.is_superuser = True; manager.save()
+        coach, _ = User.objects.get_or_create(username="coach", defaults={"display_name": "مربی آکادمی", "first_name": "کامران"})
+        coach.display_name = "مربی آکادمی"; coach.set_password("demo12345"); coach.access_approved = True; coach.save()
+        coach.roles.set([Role.objects.get(name="coach")])
+        manager, _ = User.objects.get_or_create(username="manager", defaults={"display_name": "مدیر آکادمی"})
+        manager.set_password("demo12345"); manager.is_staff = True; manager.is_superuser = True; manager.access_approved = True; manager.save()
+        manager.roles.set([Role.objects.get(name="admin"), Role.objects.get(name="head_coach")])
 
-        boxer_user, _ = User.objects.get_or_create(username="boxer", defaults={"role": "boxer", "display_name": "آرش رضایی", "first_name": "آرش", "last_name": "رضایی"})
-        boxer_user.role = "boxer"; boxer_user.display_name = "آرش رضایی"; boxer_user.set_password("demo12345"); boxer_user.save()
+        boxer_user, _ = User.objects.get_or_create(username="boxer", defaults={"display_name": "آرش رضایی", "first_name": "آرش", "last_name": "رضایی"})
+        boxer_user.display_name = "آرش رضایی"; boxer_user.set_password("demo12345"); boxer_user.access_approved = True; boxer_user.save()
+        boxer_user.roles.set([Role.objects.get(name="athlete")])
         boxer, _ = BoxerProfile.objects.get_or_create(user=boxer_user, defaults={
-            "height_cm": 178, "weight_kg": Decimal("75.0"), "birth_date": date(2001, 5, 12),
+            "height_cm": 178, "weight_kg": Decimal("75.0"), "birth_date": date(2001, 5, 12), "sex": "male",
             "branch": "champion", "weight_class": "۷۵ کیلوگرم", "city": "تهران",
             "coach": coach, "current_term": Term.objects.get(code="S1"),
         })
@@ -199,10 +202,11 @@ class Command(BaseCommand):
                                       params=params, result=twin_services.simulate(boxer, params))
 
         # a second athlete in the warning zone, to show alerts and the coach dashboard
-        sara_user, _ = User.objects.get_or_create(username="sara", defaults={"role": "boxer", "display_name": "سارا محمدی"})
-        sara_user.role = "boxer"; sara_user.display_name = "سارا محمدی"; sara_user.set_password("demo12345"); sara_user.save()
+        sara_user, _ = User.objects.get_or_create(username="sara", defaults={"display_name": "سارا محمدی"})
+        sara_user.display_name = "سارا محمدی"; sara_user.set_password("demo12345"); sara_user.access_approved = True; sara_user.save()
+        sara_user.roles.set([Role.objects.get(name="athlete")])
         sara, _ = BoxerProfile.objects.get_or_create(user=sara_user, defaults={
-            "height_cm": 168, "weight_kg": Decimal("60.0"), "branch": "general",
+            "height_cm": 168, "weight_kg": Decimal("60.0"), "branch": "general", "sex": "female",
             "weight_class": "۶۰ کیلوگرم", "city": "تهران", "coach": coach,
         })
         sara.branch = "general"; sara.coach = coach; sara.current_term = Term.objects.get(code="G3"); sara.save()

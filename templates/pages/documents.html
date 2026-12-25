@@ -12,6 +12,7 @@
           <p class="muted">{{ d.description }}</p>
           {% if d.body %}<p class="small">{{ d.body|truncatewords:30 }}</p>{% endif %}
           {% if d.url %}<a class="btn btn--sm btn--ghost" href="{{ d.url }}" target="_blank" rel="noopener">مشاهده</a>{% endif %}
+          {% if d.body %}{% include "partials/ai_tools.html" with kind="document" obj=d %}{% endif %}
         </div>
       {% empty %}<p class="muted">مستندی ثبت نشده است.</p>{% endfor %}
     </div>

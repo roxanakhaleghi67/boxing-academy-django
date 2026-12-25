@@ -3,15 +3,41 @@
 {% block content %}
 <section class="section">
   <div class="wrap">
-    <div class="section__head"><div class="kicker">شروع مسیر</div><h2>ثبت‌نام در آکادمی</h2></div>
+    <div class="section__head"><div class="kicker">شروع مسیر</div><h2>ثبت‌نام در آکادمی</h2>
+      <p class="muted">نام، نام خانوادگی و شمارهٔ موبایل اجباری است. می‌توانید چند نقش انتخاب کنید؛
+        دسترسی هر نقش پس از تأیید ادمین فعال می‌شود و شمارهٔ موبایل با پیامک تأیید می‌گردد.</p>
+    </div>
     <form class="form" method="post">{% csrf_token %}
-      {% for field in form %}
-        <label>{{ field.label }}</label>
-        {{ field }}
-        {% if field.help_text %}<div class="helptext">{{ field.help_text }}</div>{% endif %}
-        {% if field.errors %}<div class="helptext" style="color:#f3a9b0">{{ field.errors|striptags }}</div>{% endif %}
-      {% endfor %}
-      <div style="margin-top:16px"><button class="btn btn--primary" type="submit">ساخت حساب و پروفایل ورزشکار</button></div>
+      {% if form.non_field_errors %}<div class="helptext" style="color:#8fd0ff">{{ form.non_field_errors|striptags }}</div>{% endif %}
+      <label>{{ form.username.label }}</label>{{ form.username }}
+      {% if form.username.errors %}<div class="helptext" style="color:#8fd0ff">{{ form.username.errors|striptags }}</div>{% endif %}
+
+      <div class="grid2">
+        <div><label>{{ form.first_name.label }}</label>{{ form.first_name }}
+          {% if form.first_name.errors %}<div class="helptext" style="color:#8fd0ff">{{ form.first_name.errors|striptags }}</div>{% endif %}</div>
+        <div><label>{{ form.last_name.label }}</label>{{ form.last_name }}
+          {% if form.last_name.errors %}<div class="helptext" style="color:#8fd0ff">{{ form.last_name.errors|striptags }}</div>{% endif %}</div>
+      </div>
+
+      <label>{{ form.phone.label }}</label>{{ form.phone }}
+      {% if form.phone.errors %}<div class="helptext" style="color:#8fd0ff">{{ form.phone.errors|striptags }}</div>{% endif %}
+
+      <label>{{ form.roles.label }}</label>
+      <div class="role-picker">{{ form.roles }}</div>
+      {% if form.roles.errors %}<div class="helptext" style="color:#8fd0ff">{{ form.roles.errors|striptags }}</div>{% endif %}
+
+      <div class="grid2">
+        <div><label>{{ form.height_cm.label }} (اختیاری)</label>{{ form.height_cm }}</div>
+        <div><label>{{ form.weight_kg.label }} (اختیاری)</label>{{ form.weight_kg }}</div>
+      </div>
+      <label>{{ form.branch.label }} (اختیاری)</label>{{ form.branch }}
+
+      <label>{{ form.password1.label }}</label>{{ form.password1 }}
+      {% if form.password1.errors %}<div class="helptext" style="color:#8fd0ff">{{ form.password1.errors|striptags }}</div>{% endif %}
+      <label>{{ form.password2.label }}</label>{{ form.password2 }}
+      {% if form.password2.errors %}<div class="helptext" style="color:#8fd0ff">{{ form.password2.errors|striptags }}</div>{% endif %}
+
+      <div style="margin-top:16px"><button class="btn btn--primary" type="submit">ثبت‌نام و دریافت کد پیامک</button></div>
     </form>
   </div>
 </section>

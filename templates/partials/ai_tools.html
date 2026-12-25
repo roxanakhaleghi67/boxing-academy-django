@@ -1,0 +1,99 @@
+{% comment %}
+ابزار هوش مصنوعی محتوا: خلاصه/تحلیل و ترجمهٔ کامل با مدل محلی سایت.
+ورودی‌ها: kind (article/news/document) و obj (همان رکورد).
+{% endcomment %}
+<div class="ai-tools" data-kind="{{ kind }}" data-id="{{ obj.id }}"
+     data-status-url="{% url 'ai_status' kind obj.id %}">
+  <div class="ai-tools__row">
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'ai_start' kind obj.id 'analysis' %}">{% csrf_token %}
+      <button class="btn btn--primary btn--sm" type="submit">تحلیل و نتیجه‌گیری</button>
+    </form>
+    <form method="post" action="{% url 'ai_start' kind obj.id 'full' %}">{% csrf_token %}
+      <button class="btn btn--line btn--sm" type="submit">ترجمهٔ کامل متن</button>
+    </form>
+    {% else %}
+    <a class="btn btn--primary btn--sm" href="{% url 'login' %}">برای تحلیل و ترجمه وارد شو</a>
+    {% endif %}
+    <span class="muted small ai-tools__hint" data-hint>چکیده و تحلیل با مدل زبانی خودِ سایت ساخته می‌شود؛ بدون هزینه و بدون سرویس بیرونی.</span>
+  </div>
+
+  <div class="ai-box" data-task="analysis" {% if not obj.analysis_fa %}hidden{% endif %}>
+    <div class="ai-box__head"><span class="card__tag">تحلیل و نتیجه‌گیری</span>
+      <span class="muted small" data-state></span></div>
+    <div class="ai-box__body" data-out>{{ obj.analysis_fa|linebreaks }}</div>
+  </div>
+
+  <div class="ai-box" data-task="full" {% if not obj.full_fa %}hidden{% endif %}>
+    <div class="ai-box__head"><span class="card__tag">ترجمهٔ کامل فارسی</span>
+      <span class="muted small" data-state></span></div>
+    <div class="ai-box__body" data-out>{{ obj.full_fa|linebreaks }}</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const root = document.currentScript.closest(".ai-tools");
+  if (!root) return;
+  const statusUrl = root.dataset.statusUrl;
+  const hint = root.querySelector("[data-hint]");
+
+  function box(task) { return root.querySelector('.ai-box[data-task="' + task + '"]'); }
+
+  function render(data) {
+    let busy = false;
+    ["full", "analysis"].forEach(function (task) {
+      const info = data[task] || {};
+      const el = box(task);
+      if (!el) return;
+      const state = el.querySelector("[data-state]");
+      const out = el.querySelector("[data-out]");
+      if (info.status === "running") {
+        busy = true;
+        el.hidden = false;
+        state.textContent = "در حال آماده‌سازی… (ممکن است چند دقیقه طول بکشد)";
+      } else if (info.status === "failed") {
+        state.textContent = "ناموفق — دوباره تلاش کنید.";
+        el.hidden = false;
+      } else if (info.status === "check") {
+        state.textContent = "نتیجهٔ ترجمه با عددهای متن اصلی نمی‌خواند؛ برای بازبینی به مربی ارجاع شد.";
+        el.hidden = false;
+      } else if (info.text) {
+        state.textContent = "آماده";
+        out.innerHTML = "<p>" + info.text.split(/\n{2,}/).map(function (p) {
+          return p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>");
+        }).join("</p><p>") + "</p>";
+        el.hidden = false;
+      }
+    });
+    if (hint) hint.textContent = busy
+      ? "در حال پردازش است؛ می‌توانید صفحه را ببندید و بعداً برگردید."
+      : "چکیده و تحلیل با مدل زبانی خودِ سایت ساخته می‌شود؛ بدون هزینه و بدون سرویس بیرونی.";
+    return busy;
+  }
+
+  let timer = null;
+  function poll() {
+    fetch(statusUrl, { headers: { "X-Requested-With": "fetch" } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!render(data)) { clearInterval(timer); timer = null; }
+      })
+      .catch(function () {});
+  }
+
+  fetch(statusUrl, { headers: { "X-Requested-With": "fetch" } })
+    .then(function (r) { return r.json(); })
+    .then(function (data) { if (render(data)) timer = setInterval(poll, 8000); })
+    .catch(function () {});
+
+  root.querySelectorAll("form").forEach(function (form) {
+    form.addEventListener("submit", function () {
+      const task = form.action.indexOf("analysis") > -1 ? "analysis" : "full";
+      const el = box(task);
+      if (el) { el.hidden = false; el.querySelector("[data-state]").textContent = "در حال آماده‌سازی…"; }
+      setTimeout(function () { if (!timer) timer = setInterval(poll, 8000); }, 1500);
+    });
+  });
+})();
+</script>

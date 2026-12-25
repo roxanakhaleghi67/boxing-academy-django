@@ -6,8 +6,10 @@
     <div class="section__head"><h2>ورود به حساب</h2></div>
     <form class="form" method="post">{% csrf_token %}
       {{ form.as_p }}
+      <p><button class="btn btn--ghost btn--sm" type="button" data-pw-toggle="#id_password">نمایش رمز</button></p>
       <button class="btn btn--primary" type="submit">ورود</button>
       <a class="btn btn--line" href="{% url 'register' %}">حساب ندارم</a>
+      <a class="btn btn--ghost" href="{% url 'reset_start' %}">رمز را فراموش کرده‌ام</a>
     </form>
   </div>
 </section>

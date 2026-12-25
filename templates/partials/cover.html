@@ -1,0 +1,17 @@
+{% if img %}
+  <img class="cover-img" src="{{ img }}" alt="{{ alt|default:'' }}" loading="lazy" referrerpolicy="no-referrer">
+{% else %}
+  <div class="cover-gen {% if small %}cover-gen--sm{% endif %}" aria-hidden="true">
+    <svg viewBox="0 0 320 180" preserveAspectRatio="none">
+      <rect x="0" y="0" width="320" height="180" fill="none"/>
+      <circle cx="268" cy="26" r="70" fill="rgba(255,255,255,.07)"/>
+      <circle cx="40" cy="160" r="90" fill="rgba(255,255,255,.05)"/>
+      <path d="M18 138 L92 64 L150 122 L214 58 L300 144" fill="none"
+            stroke="rgba(255,255,255,.35)" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M18 156 L92 82 L150 140 L214 76 L300 162" fill="none"
+            stroke="rgba(255,255,255,.14)" stroke-width="1.5" stroke-linejoin="round"/>
+      <text x="298" y="40" text-anchor="end" direction="rtl" fill="rgba(255,255,255,.92)"
+            font-size="17" font-family="Vazirmatn, Tahoma, sans-serif">{{ label|default:"بوکس" }}</text>
+    </svg>
+  </div>
+{% endif %}

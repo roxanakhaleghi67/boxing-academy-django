@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}کتابخانهٔ حرکت — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head">
+      <div class="kicker">آموزش</div>
+      <h2>کتابخانهٔ حرکت</h2>
+      <p>فیلم کوتاه هر ضربه، دفاع، کار پا، ترکیب و تاکتیک. اگر حرکتی را یادت رفت، اینجا نگاه کن و بعد حرکت خودت را ضبط کن تا با فیلم مرجع مقایسه شود.</p>
+      {% if user.is_coach or user.is_admin_role %}
+        <p><a class="btn btn--primary btn--sm" href="{% url 'technique_manage' %}">افزودن حرکت (مربی)</a></p>
+      {% endif %}
+    </div>
+
+    <div class="chips">
+      <a class="chip {% if not category %}is-active{% endif %}" href="{% url 'techniques' %}">همه ({{ total }})</a>
+      {% for key, label in categories %}
+        <a class="chip {% if category == key %}is-active{% endif %}" href="{% url 'techniques_category' key %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+
+    {% for label, items in groups %}
+      <h3 style="margin-top:26px">{{ label }}</h3>
+      <div class="grid grid-3">
+        {% for t in items %}
+          <a class="card" href="{% url 'technique_detail' t.slug %}" data-reveal>
+            <span class="card__tag">{{ t.get_level_display }} · {{ t.get_stance_display }}</span>
+            <h3>{{ t.title }}</h3>
+            <p class="muted small">{{ t.summary|default:t.get_category_display }}</p>
+            <span class="muted small">
+              {% if t.video_src %}فیلم آموزشی ✓{% else %}بدون فیلم{% endif %} ·
+              {% if t.ref_src %}مرجع مقایسه ✓{% else %}مرجع مقایسه —{% endif %}
+            </span>
+          </a>
+        {% endfor %}
+      </div>
+    {% empty %}
+      <p class="muted">هنوز حرکتی ثبت نشده است. مربی می‌تواند از «افزودن حرکت» فیلم و توضیح هر حرکت را اضافه کند.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -11,22 +11,23 @@
       <div class="hero-cta">
         <a class="btn btn--primary" href="{% url 'register' %}">ثبت‌نام در آکادمی</a>
         <a class="btn btn--ghost" href="{% url 'academy' %}">طرح درس و ترم‌ها</a>
+        <a class="btn btn--line" href="{% url 'guide' %}">راهنمای ورزشکار</a>
       </div>
       <div class="hero-stats">
-        <div><b>10</b><span>ترم (۵ عمومی + ۵ تخصصی)</span></div>
-        <div><b>2</b><span>شاخهٔ همگانی و قهرمانی</span></div>
-        <div><b>100%</b><span>رصد نتایج و پیشرفت</span></div>
+        <a href="{% url 'academy' %}"><b>10</b><span>ترم (۵ عمومی + ۵ تخصصی)</span></a>
+        <a href="{% url 'academy' %}"><b>2</b><span>شاخهٔ همگانی و قهرمانی</span></a>
+        <a href="{% url 'trends' %}"><b>100%</b><span>رصد نتایج و پیشرفت</span></a>
       </div>
     </div>
     <div class="hero-media" data-reveal>
       <div class="float-tags">
-        <span class="tag-float" style="top:14px;inset-inline-start:16px">🥊 ۱۰ ترم مدون</span>
-        <span class="tag-float tag-float--alt" style="top:66px;inset-inline-end:14px">🥇 مسیر المپیک</span>
-        <span class="tag-float tag-float--red" style="bottom:86px;inset-inline-start:18px">🤖 برنامه با هوش مصنوعی</span>
-        <span class="tag-float" style="bottom:28px;inset-inline-end:20px">⌚ اتصال به ساعت هوشمند</span>
+        <a class="tag-float" style="top:14px;inset-inline-start:16px" href="{% url 'academy' %}">🥊 ۱۰ ترم مدون</a>
+        <a class="tag-float tag-float--alt" style="top:66px;inset-inline-end:14px" href="{% url 'compare' %}">🥇 مسیر المپیک</a>
+        <a class="tag-float tag-float--red" style="bottom:86px;inset-inline-start:18px" href="{% url 'plans' %}">🤖 برنامه با هوش مصنوعی</a>
+        <a class="tag-float" style="bottom:28px;inset-inline-end:20px" href="{% url 'lab' %}">⌚ دوقلوی دیجیتال و ساعت</a>
       </div>
       <img src="{% static 'img/hero-ring.jpg' %}" width="460" height="667" alt="مبارزهٔ بوکس در رینگ زیر نور صحنه">
-      <div class="hero-media__badge"><span class="pulse-dot"></span> دوقلوی دیجیتال ورزشکار، زنده و در حال پایش</div>
+      <a class="hero-media__badge" href="{% url 'lab' %}"><span class="pulse-dot"></span> دوقلوی دیجیتال از دادهٔ واقعی تست، ساعت و اپ سلامت</a>
     </div>
   </div>
 </section>
@@ -36,18 +37,62 @@
     <div class="card hero-card" data-reveal>
       <h3>در داشبورد هر بوکسور</h3>
       <ul class="hero-list">
-        <li>نتایج همهٔ تست‌ها و نمرهٔ هر ترم</li>
-        <li>نمودار پیشرفت و نقاط قوت و ضعف</li>
-        <li>برنامهٔ تمرین و غذای تأییدشدهٔ مربی</li>
-        <li>مقایسه با شاخص‌های بین‌المللی و رکوردهای المپیک</li>
-        <li>دوقلوی دیجیتال، اتصال به گوشی و ساعت هوشمند</li>
-        <li>چت با دستیار در سایت و تلگرام/واتساپ</li>
+        <li><a href="{% url 'dashboard' %}">نتایج همهٔ تست‌ها و نمرهٔ هر ترم</a></li>
+        <li><a href="{% url 'trends' %}">نمودار پیشرفت و نقاط قوت و ضعف</a></li>
+        <li><a href="{% url 'plans' %}">برنامهٔ تمرین و غذای تأییدشدهٔ مربی</a></li>
+        <li><a href="{% url 'compare' %}">مقایسه با شاخص‌های بین‌المللی و رکوردهای المپیک</a></li>
+        <li><a href="{% url 'lab' %}">دوقلوی دیجیتال، اتصال به گوشی و ساعت هوشمند</a></li>
+        <li><a href="{% url 'team_chat' %}">چت با مربی و ورزشکاران دیگر</a></li>
       </ul>
+      <div class="hero-cta" style="margin-top:14px">
+        <a class="btn btn--sm btn--primary" href="{% url 'dashboard' %}">رفتن به داشبورد</a>
+        <a class="btn btn--sm btn--ghost" href="{% url 'login' %}">ورود</a>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="section">
+<section class="section" id="modules">
+  <div class="wrap">
+    <div class="section__head" data-reveal>
+      <div class="kicker">نقشهٔ سامانه</div>
+      <h2>همهٔ بخش‌ها، از همین‌جا</h2>
+      <p>هر بخش سامانه یک ورودی دارد؛ روی هر کارت بزن تا همان بخش باز شود.</p>
+    </div>
+    <div class="grid grid-4">
+      <a class="card card--link" data-reveal href="{% url 'academy' %}"><div class="icon-badge">📚</div><h3>آکادمی و ترم‌ها</h3><p class="muted">طرح درس ده‌ترمی، تست‌ها و نمرهٔ هر ترم.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'timetable' %}"><div class="icon-badge">🗓️</div><h3>کلاس‌ها و ثبت‌نام</h3><p class="muted">تایم هفتگی کلاس‌ها و ثبت‌نام در هر سانس.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'plans' %}"><div class="icon-badge">🤖</div><h3>برنامهٔ تمرین و غذا</h3><p class="muted">پیش‌نویس هوش مصنوعی با تأیید نهایی سرمربی.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'compare' %}"><div class="icon-badge">🥇</div><h3>مقایسه و رکوردها</h3><p class="muted">فاصله از شاخص‌های بین‌المللی، با تعریف و فرمول هر شاخص.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'trends' %}"><div class="icon-badge">📈</div><h3>روند و گزارش پیشرفت</h3><p class="muted">نمودار روند تست‌ها و خروجی CSV و JSON.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'techniques' %}"><div class="icon-badge">🥊</div><h3>کتابخانهٔ حرکت و تکنیک</h3><p class="muted">ویدئوی آموزشی هر ضربه و دفاع، با مقایسهٔ حرکت خودت.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'coach_method' %}"><div class="icon-badge">🧭</div><h3>روش سرمربی</h3><p class="muted">دانش و روش اختصاصی سرمربی؛ مرجع اصلی پاسخ‌های دستیار.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'guide' %}"><div class="icon-badge">🧑‍🏫</div><h3>راهنمای ورزشکار</h3><p class="muted">گام‌به‌گام: از ثبت‌نام تا تست و برنامه.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'lab' %}"><div class="icon-badge">🧠</div><h3>دوقلوی دیجیتال</h3><p class="muted">مدل سه‌بعدی، دادهٔ زنده، سناریوی «چه می‌شود اگر».</p></a>
+      <a class="card card--link" data-reveal href="{% url 'articles' %}"><div class="icon-badge">📄</div><h3>مقالات علمی و تحلیلی</h3><p class="muted">خلاصه و ترجمهٔ فارسی، متن اصلی در کنار آن.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'news' %}"><div class="icon-badge">📰</div><h3>اخبار بوکس جهان</h3><p class="muted">فقط منابع غیرایرانی و فقط بوکس، با خلاصهٔ فارسی.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'documents' %}"><div class="icon-badge">🗂️</div><h3>مستندات و پرونده‌ها</h3><p class="muted">سندهای باشگاه و پروندهٔ ورزشکاران.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'sources' %}"><div class="icon-badge">🔍</div><h3>منابع و روش اعداد</h3><p class="muted">هر عدد از کدام مطالعه آمده؛ چه چیزی هنوز خالی است.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'system_intro' %}"><div class="icon-badge">🏛️</div><h3>معرفی سامانه</h3><p class="muted">برای فدراسیون‌ها، دانشگاه‌ها و باشگاه‌ها.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'shop' %}"><div class="icon-badge">🛒</div><h3>فروشگاه لوازم بوکس</h3><p class="muted">دستکش، بانداژ، کیسه و لوازم تخصصی.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'app_page' %}"><div class="icon-badge">📱</div><h3>اپ اندروید باشگاه</h3><p class="muted">سایت داخل اپ، به‌روزرسانی خودکار و اتصال ضربان‌سنج.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'team_chat' %}"><div class="icon-badge">💬</div><h3>چت ورزشکاران و مربی</h3><p class="muted">گفت‌وگوی داخل باشگاه با وضعیت آنلاین.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'feedback' %}"><div class="icon-badge">✉️</div><h3>انتقاد و پیشنهاد</h3><p class="muted">پیام مستقیم تو به تیم باشگاه.</p></a>
+      {% if user.is_authenticated %}
+        <a class="card card--link" data-reveal href="{% url 'dashboard' %}"><div class="icon-badge">🏠</div><h3>داشبورد من</h3><p class="muted">خلاصهٔ وضعیت، برنامه‌ها و اعلان‌های تو.</p></a>
+        <a class="card card--link" data-reveal href="{% url 'notifications' %}"><div class="icon-badge">🔔</div><h3>اعلان‌ها</h3><p class="muted">کارهای تازه، منشن‌ها و پاسخ مربی.</p></a>
+      {% endif %}
+      {% if user.is_authenticated and user.is_coach %}
+        <a class="card card--link" data-reveal href="{% url 'coach_console' %}"><div class="icon-badge">🎛️</div><h3>کنسول مربی</h3><p class="muted">تأیید برنامه‌ها، برگهٔ تست و یادداشت ورزشکار.</p></a>
+      {% endif %}
+      {% if user.is_authenticated and user.is_admin_role %}
+        <a class="card card--link" data-reveal href="{% url 'people' %}"><div class="icon-badge">🧑‍🤝‍🧑</div><h3>افراد و نقش‌ها</h3><p class="muted">مدیریت دسترسی، نقش‌ها و جانشینی کاربر.</p></a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section section--alt">
   <div class="wrap">
     <div class="section__head" data-reveal>
       <div class="kicker">چرا خالقی</div>
@@ -55,10 +100,10 @@
       <p>همه‌چیز روی یک طرح درس مدون بنا شده است؛ نه سلیقه‌ای، نه پراکنده.</p>
     </div>
     <div class="grid grid-4">
-      <div class="card" data-reveal><div class="icon-badge">📚</div><h3>طرح درس مدون</h3><p class="muted">ده ترم پله‌پله، هر ترم تست‌ها و نمرهٔ مخصوص خودش.</p></div>
-      <div class="card" data-reveal><div class="icon-badge">📈</div><h3>رصد پیشرفت</h3><p class="muted">همهٔ نتایج ثبت می‌شود و روند رشد ورزشکار دیده می‌شود.</p></div>
-      <div class="card" data-reveal><div class="icon-badge">🤖</div><h3>تمرین و غذا با هوش مصنوعی</h3><p class="muted">پیش‌نویس هوشمند، ویرایش و تأیید نهایی با مربی.</p></div>
-      <div class="card" data-reveal><div class="icon-badge">🥇</div><h3>مسیر تا المپیک</h3><p class="muted">فاصله از استانداردهای بین‌المللی و برآورد زمان رسیدن.</p></div>
+      <a class="card card--link" data-reveal href="{% url 'academy' %}"><div class="icon-badge">📚</div><h3>طرح درس مدون</h3><p class="muted">ده ترم پله‌پله، هر ترم تست‌ها و نمرهٔ مخصوص خودش.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'trends' %}"><div class="icon-badge">📈</div><h3>رصد پیشرفت</h3><p class="muted">همهٔ نتایج ثبت می‌شود و روند رشد ورزشکار دیده می‌شود.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'plans' %}"><div class="icon-badge">🤖</div><h3>تمرین و غذا با هوش مصنوعی</h3><p class="muted">پیش‌نویس هوشمند، ویرایش و تأیید نهایی با مربی.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'compare' %}"><div class="icon-badge">🥇</div><h3>مسیر تا المپیک</h3><p class="muted">فاصله از استانداردهای بین‌المللی و برآورد زمان رسیدن.</p></a>
     </div>
   </div>
 </section>
@@ -68,39 +113,40 @@
     <div class="section__head" data-reveal><div class="kicker">فضای آکادمی</div><h2>رینگ، تمرین، قهرمانی</h2>
       <p>حس واقعی باشگاه بوکس: نظم، قدرت و مسیر قهرمانی.</p></div>
     <div class="gallery">
-      <div class="media-card" data-reveal>
+      <a class="media-card" data-reveal href="{% url 'techniques' %}">
         <img src="{% static 'img/bag-punch.jpg' %}" alt="مشت به کیسهٔ بوکس">
         <div class="media-card__body"><span class="card__tag">تمرکز و قدرت</span><h3>هر ضربه، یک اندازه‌گیری</h3><p class="muted">توان و دقت ضربه ثبت و با استانداردهای بین‌المللی مقایسه می‌شود.</p></div>
-      </div>
-      <div class="media-card" data-reveal>
+      </a>
+      <a class="media-card" data-reveal href="{% url 'techniques' %}">
         <img src="{% static 'img/guard.jpg' %}" alt="گارد و دفاع بوکسور">
         <div class="media-card__body"><span class="card__tag">تکنیک و دفاع</span><h3>مسیر قهرمانی، پله‌پله</h3><p class="muted">از ترم عمومی تا ترم قهرمانی، با تست و نمرهٔ هر ترم.</p></div>
-      </div>
-      <div class="media-card" data-reveal>
+      </a>
+      <a class="media-card" data-reveal href="{% url 'academy' %}">
         <img src="{% static 'img/hooded-red.jpg' %}" alt="بوکسور با دستکش قرمز">
         <div class="media-card__body"><span class="card__tag">نظم و انضباط</span><h3>شروع از سایه</h3><p class="muted">هر قهرمان از تمرین‌های ساده و تکرارِ بی‌صدا آغاز می‌کند.</p></div>
-      </div>
-      <div class="media-card" data-reveal>
+      </a>
+      <a class="media-card" data-reveal href="{% url 'plans' %}">
         <img src="{% static 'img/blue-flame.jpg' %}" alt="بوکسور با هالهٔ آبی">
         <div class="media-card__body"><span class="card__tag">انرژی و سرعت</span><h3>توان انفجاری</h3><p class="muted">تمرین‌های پلایومتریک و اینتروال برای ضربهٔ سریع‌تر.</p></div>
-      </div>
-      <div class="media-card" data-reveal>
+      </a>
+      <a class="media-card" data-reveal href="{% url 'coach_method' %}">
         <img src="{% static 'img/paint-boxer.jpg' %}" alt="بوکسور با رنگ‌پاشی هنری">
         <div class="media-card__body"><span class="card__tag">سبک شخصی</span><h3>سبک خودت را بساز</h3><p class="muted">تحلیل سبک اورتودکس و ساوت‌پاو و انتخاب گارد مناسب تو.</p></div>
-      </div>
-      <div class="media-card" data-reveal>
+      </a>
+      <a class="media-card" data-reveal href="{% url 'compare' %}">
         <img src="{% static 'img/champion-belt.jpg' %}" alt="قهرمان کمربند را بالا می‌برد">
         <div class="media-card__body"><span class="card__tag">هدف نهایی</span><h3>مسیر تا کمربند</h3><p class="muted">فاصله‌ات تا رکوردهای المپیک و برآورد زمان رسیدن، شفاف نشان داده می‌شود.</p></div>
-      </div>
+      </a>
     </div>
   </div>
 </section>
 
-<section class="cta-band" style="background-image:linear-gradient(180deg,rgba(8,10,14,.35),rgba(8,10,14,.72)),url('{% static 'img/champion-walk.jpg' %}')">
+<section class="cta-band" style="background-image:linear-gradient(180deg,rgba(6,10,24,.35),rgba(6,10,24,.72)),url('{% static 'img/champion-walk.jpg' %}')">
   <div class="wrap center">
     <h2 class="grad-text">هر قهرمانی، روزی مبتدی بوده</h2>
     <p class="lead" style="margin-inline:auto">راهت را از همین‌جا شروع کن؛ تست بده، برنامه بگیر و پیشرفتت را ببین.</p>
     <a class="btn btn--primary" href="{% url 'register' %}">ثبت‌نام در آکادمی</a>
+    <a class="btn btn--ghost" href="{% url 'timetable' %}">تایم کلاس‌ها</a>
   </div>
 </section>
 
@@ -109,12 +155,13 @@
     <div class="section__head" data-reveal><div class="kicker">دوقلوی دیجیتال</div><h2>وضعیت زنده، پیش‌بینی و اتصال به گوشی و ساعت</h2>
       <p>هر ورزشکار می‌تواند از تست‌ها، گوشی و ساعت هوشمندش یک مدل زنده بسازد، سناریوهای «چه می‌شود اگر» را امتحان کند و هشدار بگیرد.</p></div>
     <div class="grid grid-3">
-      <div class="card" data-reveal><div class="icon-badge">⌚</div><h3>اتصال گوشی و ساعت هوشمند</h3><p class="muted">وضعیت زنده و دادهٔ تمرین از گوشی و ساعت به پروفایل ورزشکار می‌رسد.</p></div>
-      <div class="card" data-reveal><div class="icon-badge">🧠</div><h3>دوقلوی دیجیتال و پیش‌بینی</h3><p class="muted">مدل نئونی سه‌بعدی از وضعیت ورزشکار و آزمایش سناریوهای مختلف.</p></div>
-      <div class="card" data-reveal><div class="icon-badge">🚨</div><h3>هشدار بحرانی</h3><p class="muted">نزدیک شدن به وضعیت بحرانی، هشدار در سایت و تلگرام/واتساپ برای ورزشکار و مربی.</p></div>
+      <a class="card card--link" data-reveal href="{% url 'lab' %}"><div class="icon-badge">⌚</div><h3>اتصال گوشی و ساعت هوشمند</h3><p class="muted">دادهٔ واقعی تمرین از گوشی و ضربان‌سنج بلوتوث به پروفایل ورزشکار می‌رسد.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'lab' %}"><div class="icon-badge">🧠</div><h3>دوقلوی دیجیتال و پیش‌بینی</h3><p class="muted">مدل سه‌بعدی از وضعیت ورزشکار و آزمایش سناریوهای مختلف.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'guide' %}"><div class="icon-badge">🚨</div><h3>هشدار بحرانی</h3><p class="muted">نزدیک شدن به وضعیت بحرانی، هشدار در سایت برای ورزشکار و مربی.</p></a>
     </div>
     <div style="margin-top:20px"><a class="btn btn--primary" href="{% url 'lab' %}">آزمایشگاه دوقلوی دیجیتال</a>
-      <a class="btn btn--ghost" href="{% url 'compare' %}">مقایسه با رکوردهای المپیک</a></div>
+      <a class="btn btn--ghost" href="{% url 'compare' %}">مقایسه با رکوردهای المپیک</a>
+      <a class="btn btn--line" href="{% url 'app_page' %}">اپ اندروید و اتصال ضربان‌سنج</a></div>
   </div>
 </section>
 
@@ -128,18 +175,19 @@
     <div class="grid grid-2">
       <div class="card" data-reveal>
         <span class="card__tag">ترم‌های عمومی</span>
-        <h3>ساخت پایهٔ جسمانی و تکنیکی</h3>
+        <h3><a href="{% url 'academy' %}">ساخت پایهٔ جسمانی و تکنیکی</a></h3>
         <p class="muted">آمادگی جسمانی، تکنیک پایه، کار پا و ضربات اصلی.</p>
-        {% for t in general_terms %}<div class="test-row"><span>{{ t.code }} · {{ t.title }}</span><span class="val">{{ t.tests.count }} تست</span></div>{% endfor %}
+        {% for t in general_terms %}<a class="test-row" href="{% url 'academy' %}"><span>{{ t.code }} · {{ t.title }}</span><span class="val">{{ t.tests.count }} تست</span></a>{% endfor %}
       </div>
       <div class="card" data-reveal>
         <span class="card__tag">ترم‌های تخصصی</span>
-        <h3>انتخاب شاخه: همگانی یا قهرمانی</h3>
+        <h3><a href="{% url 'academy' %}">انتخاب شاخه: همگانی یا قهرمانی</a></h3>
         <p class="muted">در ترم‌های تخصصی، ورزشکار مسیر خود را انتخاب می‌کند.</p>
-        {% for t in special_terms %}<div class="test-row"><span>{{ t.code }} · {{ t.title }}</span><span class="val">{{ t.tests.count }} تست</span></div>{% endfor %}
+        {% for t in special_terms %}<a class="test-row" href="{% url 'academy' %}"><span>{{ t.code }} · {{ t.title }}</span><span class="val">{{ t.tests.count }} تست</span></a>{% endfor %}
       </div>
     </div>
-    <div style="margin-top:20px"><a class="btn btn--ghost" href="{% url 'academy' %}">جزئیات ترم‌ها و تست‌ها</a></div>
+    <div style="margin-top:20px"><a class="btn btn--ghost" href="{% url 'academy' %}">جزئیات ترم‌ها و تست‌ها</a>
+      <a class="btn btn--line" href="{% url 'trends' %}">روند پیشرفت ورزشکار</a></div>
   </div>
 </section>
 
@@ -148,20 +196,28 @@
     <div class="section__head" data-reveal>
       <div class="kicker">استانداردها</div>
       <h2>خودت را با بهترین‌ها مقایسه کن</h2>
-      <p>شاخص‌های آمادگی جسمانی عمومی و تخصصی و رکوردهای المپیک، در یک نگاه.</p>
+      <p>هر عدد فقط وقتی نمایش داده می‌شود که منبع قابل استناد داشته باشد؛ جای خالی یعنی هنوز عدد معتبری پیدا نشده.</p>
     </div>
     <div class="grid grid-3">
       {% for b in benchmarks %}
-        <div class="card" data-reveal>
+        <a class="card card--link" data-reveal href="{% url 'compare' %}">
           <div class="icon-badge">🥊</div>
           <h3>{{ b.title }}</h3>
-          <div class="test-row"><span>آماتور</span><span class="val">{{ b.amateur_standard }} {{ b.unit }}</span></div>
-          <div class="test-row"><span>نخبه</span><span class="val">{{ b.elite_standard }} {{ b.unit }}</span></div>
-          <div class="test-row"><span>رکورد المپیک (نمونه)</span><span class="val">{{ b.olympic_reference }} {{ b.unit }}</span></div>
-        </div>
+          {% if b.evidence_value %}
+            <div class="test-row"><span>مرجع علمی (میانهٔ {{ b.evidence_n }} مطالعه)</span><span class="val">{{ b.evidence_value }} {{ b.unit }}</span></div>
+            {% if b.source_name %}<p class="muted small">منبع: {{ b.source_name }}</p>{% endif %}
+          {% else %}
+            <div class="test-row"><span>مرجع علمی</span><span class="val">—</span></div>
+            <p class="muted small">هنوز عدد قابل استناد پیدا نشده است.</p>
+          {% endif %}
+          <div class="test-row"><span>آماتور / نخبه / المپیک</span><span class="val">{% if b.amateur_standard or b.elite_standard or b.olympic_reference %}دارد{% else %}—{% endif %}</span></div>
+          <p class="muted small">تعریف علمی و فرمول: روی کارت بزن.</p>
+        </a>
       {% endfor %}
     </div>
-    <p class="muted small" style="margin-top:14px">اعداد این بخش نمونه‌اند و در نسخهٔ نهایی با منابع رسمی و به‌روز جایگزین می‌شوند.</p>
+    <p class="muted small" style="margin-top:14px">ستون آماتور/نخبه/المپیک تا دسترسی به دادهٔ رسمی فدراسیون خالی می‌ماند؛ روش کار و فهرست منابع در صفحهٔ <a href="{% url 'sources' %}">منابع و روش اعداد</a> آمده است.</p>
+    <div style="margin-top:14px"><a class="btn btn--primary" href="{% url 'compare' %}">جدول کامل مقایسه</a>
+      <a class="btn btn--ghost" href="{% url 'sources' %}">منابع و روش</a></div>
   </div>
 </section>
 
@@ -169,12 +225,12 @@
   <div class="wrap">
     <div class="section__head" data-reveal><div class="kicker">تایم کلاس‌ها</div><h2>هفتهٔ تمرینی آکادمی</h2></div>
     {% for s in sessions %}
-      <div class="session" data-reveal>
+      <a class="session" data-reveal href="{% url 'timetable' %}">
         <div><b>{{ s.name }}</b>
           <div class="session__meta"><span>{{ s.get_weekday_display }}</span><span>{{ s.start_time|time:"H:i" }} تا {{ s.end_time|time:"H:i" }}</span><span>{{ s.level }}</span></div>
         </div>
-        <a class="btn btn--sm btn--ghost" href="{% url 'timetable' %}">جزئیات و ثبت‌نام</a>
-      </div>
+        <span class="btn btn--sm btn--ghost">جزئیات و ثبت‌نام</span>
+      </a>
     {% endfor %}
   </div>
 </section>
@@ -185,7 +241,7 @@
     <div class="grid grid-4">
       {% for p in products %}
         <div class="product" data-reveal>
-          <div class="product__media">{% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}">{% else %}🥊{% endif %}{% if p.discount_percent %}<span class="product__badge">{{ p.discount_percent }}٪ تخفیف</span>{% endif %}</div>
+          <a class="product__media" href="{% url 'product' p.slug %}">{% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}">{% else %}🥊{% endif %}{% if p.discount_percent %}<span class="product__badge">{{ p.discount_percent }}٪ تخفیف</span>{% endif %}</a>
           <div class="product__body">
             <a class="product__title" href="{% url 'product' p.slug %}">{{ p.name }}</a>
             <div class="price">{{ p.price }} تومان{% if p.old_price %}<s>{{ p.old_price }}</s>{% endif %}</div>
@@ -194,6 +250,8 @@
         </div>
       {% endfor %}
     </div>
+    <div style="margin-top:16px"><a class="btn btn--ghost" href="{% url 'shop' %}">همهٔ محصولات</a>
+      <a class="btn btn--line" href="{% url 'cart' %}">سبد خرید</a></div>
   </div>
 </section>
 
@@ -205,22 +263,47 @@
         {% for a in articles %}
           <div class="card article-card" data-reveal style="margin-bottom:14px">
             <span class="card__tag">{{ a.get_kind_display }}</span>
-            <a href="{% url 'article' a.slug %}"><h3>{{ a.title }}</h3></a>
-            <p class="muted">{{ a.summary }}</p>
+            <a href="{% url 'article' a.slug %}"><h3>{{ a.display_title }}</h3></a>
+            <p class="muted">{{ a.display_summary|truncatechars:150 }}</p>
             <div class="meta">{{ a.published_at }} · {{ a.read_minutes }} دقیقه</div>
+            <div class="product__foot"><a class="btn btn--sm btn--ghost" href="{% url 'article' a.slug %}">خواندن</a>{% if a.source_url %}<a class="chip" href="{{ a.source_url }}" target="_blank" rel="noopener">منبع اصلی</a>{% endif %}</div>
           </div>
+        {% empty %}
+          <p class="muted">هنوز مقاله‌ای ثبت نشده است.</p>
         {% endfor %}
+        <a class="btn btn--ghost" href="{% url 'articles' %}">همهٔ مقالات</a>
+        <a class="btn btn--line" href="{% url 'articles_scientific' %}">علمی</a>
+        <a class="btn btn--line" href="{% url 'articles_analysis' %}">تحلیلی</a>
       </div>
       <div>
-        <div class="section__head"><div class="kicker">اخبار</div><h2>اخبار بوکس</h2></div>
+        <div class="section__head"><div class="kicker">اخبار</div><h2>اخبار بوکس جهان</h2></div>
         {% for n in news %}
           <div class="news-item" data-reveal>
             <time>{{ n.published_at|date:"Y/m/d" }}</time>
-            <div><b>{{ n.title }}</b>{% if n.source_name %}<div class="muted small">{{ n.source_name }}</div>{% endif %}</div>
+            <div>
+              {% if n.source_url %}<a href="{{ n.source_url }}" target="_blank" rel="noopener"><b>{{ n.display_title }}</b></a>{% else %}<b>{{ n.display_title }}</b>{% endif %}
+              {% if n.display_summary %}<p class="muted small">{{ n.display_summary|truncatechars:120 }}</p>{% endif %}
+              {% if n.source_name %}<div class="muted small">{{ n.source_name }}</div>{% endif %}
+            </div>
           </div>
+        {% empty %}
+          <p class="muted">هنوز خبری ثبت نشده است.</p>
         {% endfor %}
         <a class="btn btn--ghost" href="{% url 'news' %}">همهٔ اخبار</a>
+        <a class="btn btn--line" href="{% url 'documents' %}">مستندات</a>
       </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section__head" data-reveal><div class="kicker">برای نهادها</div><h2>معرفی سامانه به فدراسیون‌ها و دانشگاه‌ها</h2>
+      <p>روش کار، وضعیت واقعی هر قابلیت و مسیر پایلوت دوماهه در یک صفحه آمده است.</p></div>
+    <div class="grid grid-3">
+      <a class="card card--link" data-reveal href="{% url 'system_intro' %}"><div class="icon-badge">🏛️</div><h3>معرفی سامانه</h3><p class="muted">مسئله، قابلیت‌ها، دلایل اعتماد و مسیر پایلوت.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'sources' %}"><div class="icon-badge">🔍</div><h3>منابع و شفافیت اعداد</h3><p class="muted">هر عدد با منبع؛ فهرست چیزهایی که هنوز خالی است.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'coach_method' %}"><div class="icon-badge">🧭</div><h3>روش سرمربی</h3><p class="muted">دانش اختصاصی باشگاه، مرجع اصلی پاسخ‌های دستیار.</p></a>
     </div>
   </div>
 </section>
@@ -232,6 +315,7 @@
       <p>ثبت‌نام کن، تست بده، برنامه بگیر و پیشرفتت را ببین.</p>
     </div>
     <a class="btn btn--primary" href="{% url 'register' %}">ثبت‌نام در آکادمی</a>
+    <a class="btn btn--ghost" href="{% url 'guide' %}">راهنمای ورزشکار</a>
     <a class="btn btn--line" href="{% url 'feedback' %}">انتقاد و پیشنهاد</a>
   </div>
 </section>

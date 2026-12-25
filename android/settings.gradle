@@ -1,0 +1,22 @@
+// تنظیم مخزن‌ها برای سروری که به dl.google.com دسترسی ندارد.
+// آینهٔ Maven تنسنت و هواوی هر دو از ایران در دسترس‌اند و همان بسته‌های
+// google() را دارند؛ به همین ترتیب اول آینه، بعد مخزن اصلی.
+pluginManagement {
+    repositories {
+        maven { url "https://mirrors.cloud.tencent.com/nexus/repository/maven-public/" }
+        maven { url "https://mirrors.huaweicloud.com/repository/maven/" }
+        gradlePluginPortal()
+        google()
+        mavenCentral()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        maven { url "https://mirrors.cloud.tencent.com/nexus/repository/maven-public/" }
+        maven { url "https://mirrors.huaweicloud.com/repository/maven/" }
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "boxing-academy"
+include ":app"

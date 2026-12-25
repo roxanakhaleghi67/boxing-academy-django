@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}روند شاخص‌ها — {{ boxer }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head">
+      <div class="kicker">روند و تحلیل</div>
+      <h2>نمودار زمانی شاخص‌های {{ boxer.user }}</h2>
+      <p>هر نمودار از نتیجه‌های واقعی ثبت‌شده ساخته شده است. درصد تغییر، بهترین و بدترین مقدار محاسبه می‌شود و تحلیل خودکار کنار آن نوشته می‌شود.</p>
+      <p>
+        <a class="btn btn--line btn--sm" href="{% url 'export_for' boxer.pk %}?format=csv">دانلود داده (CSV)</a>
+        <a class="btn btn--line btn--sm" href="{% url 'export_for' boxer.pk %}?format=json">دانلود داده (JSON)</a>
+        <button class="btn btn--ghost btn--sm" type="button" onclick="window.print()">چاپ گزارش</button>
+      </p>
+    </div>
+
+    {% if can_see_others %}
+      <div class="card" style="margin-bottom:18px">
+        <span class="card__tag">انتخاب ورزشکار</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          {% for a in athletes %}
+            <a class="chip {% if a.pk == boxer.pk %}is-active{% endif %}" href="{% url 'trends_for' a.pk %}">{{ a.user }}</a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="card" style="margin-bottom:18px">
+      <span class="card__tag">تحلیل خودکار</span>
+      <ul class="check-list">{% for line in report.summary %}<li>{{ line }}</li>{% endfor %}</ul>
+      <div style="margin-top:10px">
+        <form method="post" action="{% url 'trend_ai_start' boxer.pk %}">{% csrf_token %}
+          <button class="btn btn--primary btn--sm" type="submit">تحلیل نمودارها با هوش مصنوعی</button>
+        </form>
+        <div id="aiBox" {% if not boxer.trend_analysis %}hidden{% endif %} style="margin-top:12px">
+          <span class="card__tag">تحلیل هوش مصنوعی</span>
+          <p class="muted small" id="aiState">{% if boxer.trend_status == 'running' %}در حال آماده‌سازی…{% elif boxer.trend_status == 'failed' %}ناموفق، دوباره تلاش کن.{% endif %}</p>
+          <div id="aiText" style="line-height:2">{{ boxer.trend_analysis|linebreaks }}</div>
+        </div>
+      </div>
+    </div>
+
+    {% if report.charts %}
+      <h3>نتایج آزمون‌ها</h3>
+      <div class="grid grid-3">
+        {% for c in report.charts %}
+          <div class="card">
+            <span class="card__tag">{{ c.first_date }} تا {{ c.last_date }}</span>
+            <h3 style="margin:6px 0">{{ c.title }}</h3>
+            <div class="metric-row"><b>{{ c.last }} {{ c.unit }}</b>
+              <span class="pill {% if c.state == 'up' %}pill--ok{% elif c.state == 'down' %}pill--bad{% else %}pill--warn{% endif %}">{{ c.pct }}% {{ c.state_fa }}</span></div>
+            <div class="chart-box">{{ c.svg|safe }}</div>
+            <div class="test-row"><span>اولین مقدار</span><span class="val">{{ c.first }} {{ c.unit }}</span></div>
+            <div class="test-row"><span>بهترین / بدترین</span><span class="val">{{ c.best }} / {{ c.worst }}</span></div>
+            <div class="test-row"><span>تعداد آزمون</span><span class="val">{{ c.count }}</span></div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if report.twin_charts %}
+      <h3 style="margin-top:26px">شاخص‌های دوقلوی دیجیتال و سنسور</h3>
+      <div class="grid grid-3">
+        {% for c in report.twin_charts %}
+          <div class="card">
+            <span class="card__tag">{{ c.first_date }} تا {{ c.last_date }}</span>
+            <h3 style="margin:6px 0">{{ c.title }}</h3>
+            <div class="metric-row"><b>{{ c.last }} {{ c.unit }}</b>
+              <span class="pill {% if c.state == 'up' %}pill--ok{% elif c.state == 'down' %}pill--bad{% else %}pill--warn{% endif %}">{{ c.pct }}% {{ c.state_fa }}</span></div>
+            <div class="chart-box">{{ c.svg|safe }}</div>
+            <div class="test-row"><span>کمترین / بیشترین</span><span class="val">{{ c.worst }} / {{ c.best }}</span></div>
+            <div class="test-row"><span>تعداد اندازه‌گیری</span><span class="val">{{ c.count }}</span></div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if not report.has_data %}
+      <div class="card"><p class="muted">هنوز داده کافی برای نمودار روند نیست. با ثبت نتیجهٔ آزمون تازه یا اتصال سنسور، نمودار خودکار ساخته می‌شود.</p></div>
+    {% endif %}
+
+    <p style="margin-top:20px"><a class="btn btn--ghost" href="{% url 'dashboard' %}">بازگشت به داشبورد</a></p>
+  </div>
+</section>
+<script>
+(function () {
+  var box = document.getElementById("aiBox"), state = document.getElementById("aiState"),
+      text = document.getElementById("aiText");
+  if (!box) return;
+  var url = "{% url 'trend_ai_status' boxer.pk %}";
+  function poll() {
+    fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+      if (d.status === "running") {
+        box.hidden = false; state.textContent = "در حال آماده‌سازی…";
+        setTimeout(poll, 8000);
+      } else if (d.text) {
+        box.hidden = false; state.textContent = d.when ? "آماده (" + d.when + ")" : "آماده";
+        text.innerHTML = "<p>" + d.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").split(/\n{2,}/).join("</p><p>").replace(/\n/g, "<br>") + "</p>";
+      } else if (d.status === "failed") {
+        box.hidden = false; state.textContent = "ناموفق، دوباره تلاش کن.";
+      } else if (d.status === "running") {
+        setTimeout(poll, 8000);
+      }
+    }).catch(function () {});
+  }
+  document.querySelectorAll("form[action*='/ai/']").forEach(function (f) {
+    f.addEventListener("submit", function () {
+      box.hidden = false; state.textContent = "در حال آماده‌سازی…";
+      setTimeout(poll, 3000);
+    });
+  });
+  if ({{ boxer.trend_status|yesno:"true,false" }}) poll();
+})();
+</script>
+{% endblock %}

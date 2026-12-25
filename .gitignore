@@ -1,8 +1,48 @@
+# Python / Django
 .venv/
 __pycache__/
 *.pyc
+*.sqlite3
 db.sqlite3
 staticfiles/
+
+# Uploaded and generated files
+media/
+
+# Local secrets and environment
+.env
+.env.*
+!.env.example
+
+# Android signing: keystore and its password stay out of the repo
+android/keystore/
+android/keystore.properties
+*.keystore
+*.jks
+
+# Local deployment and verification helpers
+tools/
+accounts/management/commands/setup_people.py
+.git-rewrite/
+public_url.txt
+cf_url.txt
+tunnel_url.txt
+
+# Logs
+*.log
+*.err
+*.out
 pipdjango.log
 server.log
-*.log
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+
+# پاسخ‌های موقت API گیت‌هاب (خروجی ابزار مدیر گیت‌هاب)
+repo_*.json
+
+# کتابخانه‌های باینری ماون که در ساخت دانلود می‌شوند
+android/libs/
+android/build/

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}اعلان‌ها — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap prose">
+    <div class="section__head"><div class="kicker">اعلان‌ها</div><h2>اعلان‌های من</h2>
+      <p class="muted">منشن‌ها، کامنت‌های تازه روی پروفایل تو و نتیجهٔ تأیید برنامه‌ها اینجا می‌آید.</p></div>
+    {% for n in items %}
+      <div class="card" style="margin-bottom:10px">
+        <p>{{ n.text }}</p>
+        <p class="muted small">{{ n.created_at|date:"Y/m/d H:i" }}{% if n.url %} · <a href="{{ n.url }}">مشاهده</a>{% endif %}</p>
+      </div>
+    {% empty %}<p class="muted">اعلانی نداری.</p>{% endfor %}
+    <p><a class="btn btn--ghost" href="{% url 'dashboard' %}">داشبورد</a></p>
+  </div>
+</section>
+{% endblock %}

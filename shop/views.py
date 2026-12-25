@@ -18,10 +18,12 @@ def product_list(request):
 
 
 def product_detail(request, slug):
+    from config.seo import product_seo
     product = get_object_or_404(Product, slug=slug)
     return render(request, "pages/product.html", {
         "product": product,
         "related": Product.objects.exclude(pk=product.pk)[:4],
+        "page_seo": product_seo(request, product),
     })
 
 

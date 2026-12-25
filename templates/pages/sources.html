@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}منبع‌شناسی رکوردها — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head">
+      <div class="kicker">شفافیت علمی</div>
+      <h2>هر عدد از کجا آمده؟</h2>
+      <p>هیچ عددی در این سایت حدسی نیست. هر مقدار جدول رکورد، میانهٔ عددهای گزارش‌شده در مقاله‌های علمی دسترسی‌آزاد است؛ متن و لینک همان مقاله در ردیف ذخیره شده تا هر کس بتواند بررسی کند. ردیف‌هایی که داده کافی نداشتند خالی مانده‌اند و عدد ساختگی جایشان نوشته نشده.</p>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <span class="card__tag">روش کار</span>
+      <ol class="prose" style="padding-inline-start:20px">
+        <li>برای هر شاخص (نیروی ضربه، VO2max، چربی بدن، CMJ، ACWR و …) یک کلیدواژه و واحد استاندارد تعریف شده است.</li>
+        <li>جست‌وجو در آرشیو <b>Europe PMC</b> انجام می‌شود؛ فقط مقاله‌های <b>دسترسی‌آزاد</b> و فقط عددهایی که واحدشان با واحد شاخص می‌خواند پذیرفته می‌شوند.</li>
+        <li>عددهای هر مقاله در چکیده پیدا می‌شود، میانه گرفته می‌شود و تعداد مطالعه‌ها ثبت می‌شود.</li>
+        <li>هفته‌ای یک‌بار به‌صورت خودکار به‌روز می‌شود؛ منبع و تاریخ همگام‌سازی در ردیف ذخیره است.</li>
+        <li>هیچ داده‌ای به سرویس بیرونی فرستاده نمی‌شود و هیچ هزینه‌ای ندارد.</li>
+      </ol>
+    </div>
+
+    <table class="table">
+      <thead><tr><th>شاخص</th><th>واحد</th><th>مرجع علمی (میانه)</th><th>تعداد مطالعه</th><th>منبع</th><th>آخرین همگام‌سازی</th></tr></thead>
+      <tbody>
+        {% for b in rows %}
+          <tr>
+            <td>{{ b.title }}</td>
+            <td class="muted small">{{ b.unit|default:"—" }}</td>
+            <td><b>{{ b.evidence_value }}</b></td>
+            <td class="muted small">{{ b.evidence_n }}</td>
+            <td class="small">{{ b.source_name }}{% if b.source_note %}<div class="muted small">{{ b.source_note }}</div>{% endif %}
+              {% if b.source_url %}<a class="chip" href="{{ b.source_url }}" target="_blank" rel="noopener">مقاله</a>{% endif %}</td>
+            <td class="muted small">{{ b.synced_at|date:"Y/m/d"|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="muted">هنوز داده‌ای همگام نشده است.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if empty %}
+      <h3 style="margin-top:26px">شاخص‌هایی که عدد قابل استناد پیدا نکردند</h3>
+      <p class="muted small">این ردیف‌ها عمداً خالی مانده‌اند؛ وقتی مقالهٔ دسترسی‌آزاد با واحد درست پیدا شود، خودکار پر می‌شوند.</p>
+      <p>{% for b in empty %}<span class="chip">{{ b.title }}</span> {% endfor %}</p>
+    {% endif %}
+
+    <div class="card" style="margin-top:22px">
+      <span class="card__tag">چه چیزی اینجا نیست</span>
+      <p class="muted small">سه ستون آماتور، نخبه و رکورد المپیک تا زمانی که عدد مستندِ همان سطح پیدا نشود خالی می‌ماند. عددهای این سه ستون باید از منبع رسمی (کمیتهٔ المپیک، فدراسیون جهانی بوکس، یا مقاله‌های مرور نظام‌مند) بیاید و ما عددی از خودمان نمی‌نویسیم. برای اتصال به این منابع، دسترسی سازمانی لازم است که در بخش «معرفی سیستم» توضیح داده شده است.</p>
+      <p><a class="btn btn--line btn--sm" href="{% url 'system_intro' %}">معرفی سیستم برای ارگان‌ها</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

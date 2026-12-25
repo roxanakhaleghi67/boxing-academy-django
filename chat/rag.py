@@ -25,11 +25,12 @@ class RagIndex:
     def size(self):
         return len(self.docs)
 
-    def add(self, doc_id, title, text):
+    def add(self, doc_id, title, text, boost=1.0, tag=""):
         toks = _tokens(f"{title} {text}")
         if not toks:
             return
-        self.docs.append({"id": doc_id, "title": title, "text": (text or "").strip(), "tf": Counter(toks)})
+        self.docs.append({"id": doc_id, "title": title, "boost": boost, "tag": tag,
+                          "text": (text or "").strip(), "tf": Counter(toks)})
         for t in set(toks):
             self.df[t] += 1
 
@@ -46,7 +47,7 @@ class RagIndex:
                 if not tf:
                     continue
                 idf = math.log((n + 1) / (self.df[t] + 1)) + 1
-                s += (1 + math.log(tf)) * idf
+                s += (1 + math.log(tf)) * idf * d.get("boost", 1.0)
             if s > 0:
                 scored.append((s, d))
         scored.sort(key=lambda x: -x[0])
@@ -59,21 +60,36 @@ _TTL = 60.0  # rebuild at most once a minute so admin edits show up
 
 
 def build_index():
-    from academy.models import Term, Test
+    from academy.models import Benchmark, Term, Test
     from content.models import Article, Document, NewsItem
 
     idx = RagIndex()
     for a in Article.objects.all():
-        idx.add(f"article:{a.id}", a.title, f"{a.summary}\n{a.body}")
+        idx.add(f"article:{a.id}", a.title_fa or a.title,
+                f"{a.summary_fa}\n{a.summary}\n{a.body}")
     for d in Document.objects.all():
-        idx.add(f"doc:{d.id}", d.title, f"{d.description}\n{d.body}")
+        coach_method = getattr(d, "scope", "") == "coach"
+        idx.add(f"doc:{d.id}", ("روش سرمربی — " if coach_method else "") + d.title,
+                f"{d.description}\n{d.body}",
+                boost=4.0 if coach_method else 1.0,
+                tag="coach" if coach_method else "")
     for n in NewsItem.objects.all():
-        idx.add(f"news:{n.id}", n.title, n.body)
+        idx.add(f"news:{n.id}", n.title_fa or n.title,
+                f"{n.summary_fa}\n{n.body}")
     for t in Term.objects.all():
         idx.add(f"term:{t.id}", t.title, t.description)
     for t in Test.objects.all():
         idx.add(f"test:{t.id}", t.name,
                 f"ترم {t.term.code}، واحد {t.unit}، شاخص بین‌المللی {t.intl_standard}، رکورد المپیک {t.olympic_record}")
+    for b in Benchmark.objects.all():
+        idx.add(
+            f"record:{b.id}", f"رکورد {b.title}",
+            (f"شاخص {b.get_metric_display()}، {b.title}، واحد {b.unit}، "
+             f"آماتور {b.amateur_standard or '—'}، نخبه {b.elite_standard or '—'}، "
+             f"رکورد المپیک {b.olympic_reference or '—'}، "
+             f"مرجع علمی {b.evidence_value or '—'} از {b.evidence_n} مطالعه، "
+             f"منبع {b.source_name or '—'} {b.source_note or ''}"),
+        )
     return idx
 
 

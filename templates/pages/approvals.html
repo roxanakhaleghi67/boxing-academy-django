@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}تأیید دسترسی — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><div class="kicker">پنل ادمین</div><h2>تأیید دسترسی نقش‌ها</h2>
+      <p class="muted">فقط ادمین می‌تواند به نقش‌های یک کاربر دسترسی بدهد. تأیید برنامه‌های تمرین و غذا در اختیار سر مربی است.</p>
+    </div>
+    {% if users %}
+    <table class="table">
+      <thead><tr><th>کاربر</th><th>نام</th><th>موبایل</th><th>نقش‌ها</th><th>وضعیت موبایل</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td dir="ltr">{{ u.username }}</td>
+          <td>{{ u.display_name }}</td>
+          <td dir="ltr">{{ u.phone|default:"—" }}</td>
+          <td>{% for r in u.roles.all %}{{ r.get_name_display }}{% if not forloop.last %}، {% endif %}{% endfor %}</td>
+          <td>{% if u.phone_verified %}✓ تأییدشده{% else %}— در انتظار{% endif %}</td>
+          <td>
+            <form method="post">{% csrf_token %}
+              <input type="hidden" name="user_id" value="{{ u.pk }}">
+              <button class="btn btn--primary btn--sm" type="submit">تأیید دسترسی</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="muted">کاربری در انتظار تأیید نیست.</p>{% endif %}
+  </div>
+</section>
+{% endblock %}

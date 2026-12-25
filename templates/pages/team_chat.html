@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}چت ورزشکاران — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head"><div class="kicker">اتاق مشترک</div><h2>چت ورزشکاران</h2>
+      <p class="muted">اینجا با بقیهٔ ورزشکاران گفتگو کنید. فهرست کنار صفحه نشان می‌دهد الان چه کسی آنلاین است.</p>
+    </div>
+    <div class="team-chat">
+      <div class="team-chat__main card">
+        <div class="team-chat__log" id="chatLog">
+          {% for m in messages_list %}
+            <div class="msg {% if m.sender == user %}msg--mine{% endif %}">
+              <div class="msg__meta">{{ m.sender.display_name|default:m.sender.username }} · {{ m.created_at|date:"H:i" }}</div>
+              <div class="msg__text">{{ m.text }}</div>
+            </div>
+          {% empty %}
+            <p class="muted">هنوز پیامی نیست؛ اولین نفر باشید.</p>
+          {% endfor %}
+        </div>
+        <form method="post" class="team-chat__form">{% csrf_token %}
+          <input name="text" placeholder="پیام خود را بنویسید…" autocomplete="off" required>
+          <button class="btn btn--primary" type="submit">ارسال</button>
+        </form>
+      </div>
+      <aside class="team-chat__side card">
+        <h3>آنلاین ({{ online_count }})</h3>
+        <ul class="online-list">
+          {% for u in online %}
+            <li><span class="dot"></span> {{ u.display_name|default:u.username }}
+              <span class="muted small" dir="ltr">@{{ u.username }}</span></li>
+          {% empty %}
+            <li class="muted">کسی آنلاین نیست.</li>
+          {% endfor %}
+        </ul>
+      </aside>
+    </div>
+  </div>
+</section>
+<script>
+(function () {
+  var log = document.getElementById("chatLog");
+  if (log) log.scrollTop = log.scrollHeight;
+  // Refresh the room and the online list every 8 seconds.
+  setInterval(function () {
+    fetch("{% url 'team_online' %}", { headers: { "X-Requested-With": "fetch" } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!log) return;
+        log.innerHTML = d.messages.map(function (m) {
+          return '<div class="msg ' + (m.mine ? "msg--mine" : "") + '"><div class="msg__meta">' +
+            m.sender + ' · ' + m.at + '</div><div class="msg__text">' + m.text.replace(/</g, "&lt;") + '</div></div>';
+        }).join("");
+        log.scrollTop = log.scrollHeight;
+      }).catch(function () {});
+  }, 8000);
+})();
+</script>
+{% endblock %}

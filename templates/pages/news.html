@@ -3,11 +3,32 @@
 {% block content %}
 <section class="section">
   <div class="wrap">
-    <div class="section__head"><div class="kicker">به‌روز</div><h2>اخبار بوکس</h2><p class="muted">این بخش مستقیم از پنل مدیریت به‌روز می‌شود.</p></div>
+    <div class="section__head"><div class="kicker">به‌روز</div><h2>اخبار بوکس</h2><p class="muted">این بخش روزانه به‌صورت خودکار از رسانه‌های ورزشی و نهادهای رسمی بوکس بیرون از ایران (Sky Sports، ESPN، WBA، IBF، The Ring) به‌روز می‌شود. متن اصلی غیرفارسی است و ترجمه و خلاصهٔ فارسی آن خودکار ساخته می‌شود؛ متن اصلی و لینک منبع همیشه هست.</p></div>
     {% for n in news %}
       <div class="news-item" data-reveal>
         <time>{{ n.published_at|date:"Y/m/d H:i" }}</time>
-        <div><b>{{ n.title }}</b><p class="muted">{{ n.body }}</p>{% if n.source_url %}<a class="chip" href="{{ n.source_url }}" target="_blank" rel="noopener">{{ n.source_name|default:"منبع" }}</a>{% endif %}</div>
+        <div class="news-body">
+          <div class="news-thumb">
+            {% include "partials/cover.html" with img=n.image_url label=n.source_name|default:"بوکس" alt=n.title %}
+          </div>
+          <div>
+            <b>{% if n.title_fa %}{{ n.title_fa }}{% else %}{{ n.title }}{% endif %}</b>
+            {% if not n.title_fa %}<span class="chip" style="margin-inline-start:8px">در صف ترجمه</span>{% endif %}
+            <p class="muted">{{ n.display_summary }}</p>
+            {% if n.image_credit %}<div class="muted small" style="margin-bottom:6px">تصویر: {{ n.image_credit }}</div>{% endif %}
+            {% include "partials/ai_tools.html" with kind="news" obj=n %}
+            <details class="small muted" style="margin-bottom:6px">
+              <summary>متن اصلی</summary>
+              <p dir="ltr" style="text-align:left;margin:6px 0">{{ n.title }}</p>
+              {% if n.body %}<p dir="ltr" style="text-align:left">{{ n.body }}</p>{% endif %}
+            </details>
+            <span class="muted small">
+              {% if n.source_name %}{{ n.source_name }}{% endif %}
+              {% if n.source_url %}<a class="chip" href="{{ n.source_url }}" target="_blank" rel="noopener">لینک منبع</a>{% endif %}
+              {% if n.title_fa %}<span class="chip">خلاصهٔ فارسی خودکار</span>{% endif %}
+            </span>
+          </div>
+        </div>
       </div>
     {% empty %}<p class="muted">خبری ثبت نشده است.</p>{% endfor %}
   </div>

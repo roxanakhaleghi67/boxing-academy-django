@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}کدهای پیامکی — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head">
+      <div class="kicker">پنل ادمین</div>
+      <h2>کدهای تأیید پیامکی</h2>
+      {% if provider == "console" %}
+        <p class="muted">سرویس پیامک واقعی وصل نیست، پس کدها به گوشی نمی‌روند و فقط اینجا (و در لاگ سرور) دیده می‌شوند. کد را به ورزشکار بگو یا دکمهٔ «تأیید موبایل» را بزن. برای پیامک واقعی، کلید سرویس (کاوه‌نگار یا مشابه) لازم است.</p>
+      {% else %}
+        <p class="muted">سرویس پیامک فعال است. این صفحه برای وقتی است که پیامک نرسیده باشد.</p>
+      {% endif %}
+    </div>
+    <table class="table">
+      <thead><tr><th>کد</th><th>موبایل</th><th>کاربر</th><th>زمان</th><th>وضعیت</th><th>کار</th></tr></thead>
+      <tbody>
+        {% for it in items %}
+          <tr>
+            <td><b style="letter-spacing:2px">{{ it.code }}</b></td>
+            <td>{{ it.phone }}</td>
+            <td>{% if it.user %}{{ it.user.display_name|default:it.user.username }} <span class="muted small">({{ it.user.username }})</span>{% else %}—{% endif %}</td>
+            <td class="muted small">{{ it.created_at|date:"Y/m/d H:i" }}</td>
+            <td>{% if it.expired %}<span class="pill pill--bad">منقضی</span>{% else %}<span class="pill pill--ok">معتبر</span>{% endif %}</td>
+            <td>
+              {% if it.user %}
+                <form method="post">{% csrf_token %}
+                  <input type="hidden" name="user_id" value="{{ it.user.id }}">
+                  <button class="btn btn--line btn--sm" type="submit">تأیید موبایل</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}<tr><td colspan="6" class="muted">کد مصرف‌نشده‌ای نیست.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <p><a class="btn btn--ghost" href="{% url 'people' %}">بازگشت به افراد و نقش‌ها</a></p>
+  </div>
+</section>
+{% endblock %}

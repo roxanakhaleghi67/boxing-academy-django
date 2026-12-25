@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}خواندن برگهٔ تست از عکس — {{ boxer }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head">
+      <div class="kicker">برگهٔ آزمون</div>
+      <h2>خواندن برگهٔ تست از عکس (OCR)</h2>
+      <p class="muted">عکس برگهٔ آزمون {{ boxer.user }} را بگذار؛ متن و عددها روی سرور خوانده می‌شوند و بعد از تأیید تو به‌عنوان نمره ثبت می‌شوند.</p>
+    </div>
+
+    {% if not ocr_ok %}
+      <div class="card" style="border-color:#f59e0b"><p class="muted">موتور OCR روی سرور نصب نیست؛ می‌توانی نمره‌ها را دستی وارد کنی.</p></div>
+    {% endif %}
+
+    <form class="form card" method="post" enctype="multipart/form-data" style="margin-bottom:24px">
+      {% csrf_token %}
+      <label>عکس برگهٔ تست</label>
+      <input type="file" name="sheet" accept="image/*" capture="environment">
+      <label style="margin-top:12px">تاریخ آزمون</label>
+      <input type="date" name="date" value="{{ date }}">
+      <div class="row-actions" style="margin-top:14px">
+        <button class="btn btn--primary" type="submit">خواندن از عکس</button>
+        <a class="btn btn--ghost" href="{% url 'coach_boxer' boxer.id %}">بازگشت</a>
+      </div>
+      <p class="muted small" style="margin-top:8px">عکس را روبه‌رو و با نور کافی بگیر؛ نوشته‌های تایپی و دست‌نویس خوانا بهتر شناخته می‌شوند.</p>
+    </form>
+
+    {% if sheet %}
+      <div class="card" style="margin-bottom:20px">
+        <span class="card__tag">عکس ارسالی</span><br>
+        <img src="{{ sheet.image.url }}" alt="برگهٔ تست" style="max-width:100%;max-height:340px;border-radius:12px;margin-top:8px">
+      </div>
+    {% endif %}
+
+    {% if rows is not None %}
+      <div class="section__head"><div class="kicker">بازبینی</div><h3>تأیید نمره‌ها</h3>
+        <p class="muted small">هر ردیف یک عدد است که از عکس خوانده شده. آزمایش را درست کن، تیک ردیف‌های لازم را بزن و ذخیره کن. اگر ردیفی خالی بود، دستی پر کن.</p>
+      </div>
+      <form method="post" action="{% url 'test_sheet_save' boxer.id %}">{% csrf_token %}
+        <input type="hidden" name="date" value="{{ date }}">
+        <div style="overflow-x:auto">
+        <table class="table">
+          <tr><th>ثبت</th><th>متن خوانده‌شده</th><th>آزمون</th><th>مقدار</th></tr>
+          {% for r in rows %}
+            <tr>
+              <td><input type="checkbox" name="row_{{ forloop.counter0 }}_on" {% if r.test_id %}checked{% endif %}></td>
+              <td class="small" style="max-width:280px">{{ r.line|default:"—" }}</td>
+              <td>
+                <select name="row_{{ forloop.counter0 }}_test">
+                  <option value="">— انتخاب آزمون —</option>
+                  {% for t in tests %}
+                    <option value="{{ t.id }}" {% if r.test_id == t.id %}selected{% endif %}>{{ t.term.code }} · {{ t.name }}{% if t.unit %} ({{ t.unit }}){% endif %}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td><input name="row_{{ forloop.counter0 }}_value" value="{{ r.value }}" inputmode="decimal" style="width:110px"></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="muted">عددی از عکس خوانده نشد؛ می‌توانی نمره را دستی اضافه کنی.</td></tr>
+          {% endfor %}
+          <tr>
+            <td><input type="checkbox" name="row_{{ rows|length }}_on" checked></td>
+            <td class="small muted">ثبت دستی</td>
+            <td>
+              <select name="row_{{ rows|length }}_test">
+                <option value="">— انتخاب آزمون —</option>
+                {% for t in tests %}<option value="{{ t.id }}">{{ t.term.code }} · {{ t.name }}{% if t.unit %} ({{ t.unit }}){% endif %}</option>{% endfor %}
+              </select>
+            </td>
+            <td><input name="row_{{ rows|length }}_value" inputmode="decimal" style="width:110px"></td>
+          </tr>
+        </table>
+        </div>
+        <div class="row-actions" style="margin-top:16px">
+          <button class="btn btn--primary" type="submit">ذخیرهٔ نمره‌ها</button>
+          <a class="btn btn--ghost" href="{% url 'test_sheet' boxer.id %}">عکس جدید</a>
+        </div>
+      </form>
+
+      {% if raw %}
+        <details style="margin-top:18px"><summary class="muted small">متن خام خوانده‌شده</summary>
+          <pre class="small" style="white-space:pre-wrap;margin-top:8px">{{ raw }}</pre>
+        </details>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

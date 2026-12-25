@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}افزودن حرکت — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap prose">
+    <div class="section__head">
+      <div class="kicker">پنل مربی</div>
+      <h2>افزودن یا ویرایش حرکت</h2>
+      <p>برای هر حرکت یک فیلم کوتاه آموزشی بگذار. «فیلم مرجع مقایسه» همان فیلمی است که ورزشکار با آن سنجیده می‌شود، پس اجرای تمیز و کامل‌قد و از نیم‌رخ یا روبه‌رو باشد.</p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="card">
+      {% csrf_token %}
+      <label>نام حرکت<input class="input" name="title" value="{{ tech.title|default:'' }}" required></label>
+      <label>دسته
+        <select class="input" name="category">
+          {% for key, label in categories %}<option value="{{ key }}" {% if tech.category == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>سطح
+        <select class="input" name="level">
+          {% for key, label in levels %}<option value="{{ key }}" {% if tech.level == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>دست‌برتر
+        <select class="input" name="stance">
+          {% for key, label in stances %}<option value="{{ key }}" {% if tech.stance == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>چکیده (یک خط)<input class="input" name="summary" maxlength="280" value="{{ tech.summary|default:'' }}"></label>
+      <label>توضیح کامل<textarea class="input" name="description" rows="5">{{ tech.description|default:'' }}</textarea></label>
+      <label>نکات کلیدی (هر نکته یک خط)<textarea class="input" name="key_points" rows="4">{{ tech.key_points|default:'' }}</textarea></label>
+      <label>خطاهای رایج (هر خطا یک خط)<textarea class="input" name="common_mistakes" rows="4">{{ tech.common_mistakes|default:'' }}</textarea></label>
+      <label>نکتهٔ سرمربی<input class="input" name="coach_note" maxlength="280" value="{{ tech.coach_note|default:'' }}"></label>
+      <label>فیلم آموزشی (فایل)<input class="input" type="file" name="video" accept="video/*"></label>
+      <label>یا لینک فیلم آموزشی<input class="input" name="video_url" value="{{ tech.video_url|default:'' }}" placeholder="https://…"></label>
+      <label>فیلم مرجع مقایسه (فایل)<input class="input" type="file" name="ref_video" accept="video/*"></label>
+      <label>ترتیب نمایش<input class="input" type="number" name="order" value="{{ tech.order|default:0 }}"></label>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px">
+        <input type="checkbox" name="is_published" {% if tech.is_published or not tech %}checked{% endif %}> منتشر شود
+      </label>
+      <p style="margin-top:14px"><button class="btn btn--primary" type="submit">ذخیرهٔ حرکت</button>
+        <a class="btn btn--ghost" href="{% url 'techniques' %}">بازگشت</a></p>
+    </form>
+
+    {% if all %}
+      <h3 style="margin-top:26px">حرکت‌های ثبت‌شده</h3>
+      <table class="table"><tbody>
+        {% for t in all %}
+          <tr><td>{{ t.title }}</td><td class="muted small">{{ t.get_category_display }}</td>
+              <td class="muted small">{% if t.video_src %}فیلم ✓{% endif %} {% if t.ref_src %}مرجع ✓{% endif %}</td>
+              <td><a class="btn btn--line btn--sm" href="{% url 'technique_manage_edit' t.pk %}">ویرایش</a></td></tr>
+        {% endfor %}
+      </tbody></table>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

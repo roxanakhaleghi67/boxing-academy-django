@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}کد بازیابی — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap prose" style="max-width:520px">
+    <div class="section__head"><div class="kicker">بازیابی رمز</div><h2>کد پیامک‌شده و رمز تازه</h2>
+      <p class="muted">کد به شمارهٔ {{ phone }} فرستاده شد.</p></div>
+    <form method="post" class="card">{% csrf_token %}
+      <label>کد ۶ رقمی<input class="input" name="code" inputmode="numeric" required></label>
+      <label>رمز تازه (حداقل ۸ نویسه)<input class="input" type="password" name="password1" id="pw1" required>
+        <button class="btn btn--ghost btn--sm" type="button" data-pw-toggle="#pw1">نمایش رمز</button></label>
+      <label>تکرار رمز تازه<input class="input" type="password" name="password2" id="pw2" required>
+        <button class="btn btn--ghost btn--sm" type="button" data-pw-toggle="#pw2">نمایش رمز</button></label>
+      <p style="margin-top:14px"><button class="btn btn--primary" type="submit">ثبت رمز تازه</button></p>
+    </form>
+  </div>
+</section>
+{% endblock %}

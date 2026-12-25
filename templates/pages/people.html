@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}افراد و نقش‌ها — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="section__head">
+      <div class="kicker">پنل ادمین</div>
+      <h2>افراد و نقش‌ها</h2>
+      <p>هر کاربر می‌تواند چند نقش بگیرد. نقش‌های مربی، سر مربی، مدیر و ادمین خودکار نقش ورزشکار را هم می‌گیرند تا دوقلوی دیجیتال خودشان را بسازند. با «ورود به حساب» می‌توانی داخل حساب کاربر بروی و مشکلش را حل کنی.</p>
+      {% if unapproved %}<p class="muted small">{{ unapproved }} حساب هنوز تأیید نشده است.</p>{% endif %}
+    </div>
+
+    <table class="table">
+      <thead><tr><th>کاربر</th><th>نقش‌ها</th><th>وضعیت</th><th>موبایل</th><th>کارها</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td><b>{{ u.display_name|default:u.username }}</b><div class="muted small">{{ u.username }}{% if u.is_superuser %} · superuser{% endif %}</div></td>
+            <td>
+              <form method="post" id="roles-{{ u.id }}">{% csrf_token %}
+                <input type="hidden" name="user_id" value="{{ u.id }}">
+                <input type="hidden" name="action" value="roles">
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  {% for r in roles %}
+                    <label class="chip" style="cursor:pointer">
+                      <input type="checkbox" name="roles" value="{{ r.name }}" style="margin-inline-end:5px"
+                        {% if r in u.roles.all %}checked{% endif %}>{{ r.get_name_display }}
+                    </label>
+                  {% endfor %}
+                </div>
+                <button class="btn btn--ghost btn--sm" type="submit" style="margin-top:6px">ذخیرهٔ نقش‌ها</button>
+              </form>
+            </td>
+            <td class="small">
+              {% if u.access_approved %}دسترسی تأییدشده{% else %}<span class="pill pill--warn">در انتظار تأیید</span>{% endif %}
+              <div class="muted small">{% if u.phone_verified %}موبایل تأییدشده{% else %}موبایل تأییدنشده{% endif %}{% if not u.is_active %} · غیرفعال{% endif %}</div>
+            </td>
+            <td class="small">{{ u.phone|default:"—" }}<div class="muted small">{% if u.last_seen %}{{ u.last_seen|date:"Y/m/d H:i" }}{% else %}—{% endif %}</div></td>
+            <td>
+              <form method="post" action="{% url 'impersonate' u.id %}">{% csrf_token %}
+                <button class="btn btn--primary btn--sm" type="submit">ورود به حساب</button>
+              </form>
+              <form method="post" style="margin-top:6px">{% csrf_token %}
+                <input type="hidden" name="user_id" value="{{ u.id }}">
+                <input type="hidden" name="action" value="verify_phone">
+                <button class="btn btn--line btn--sm" type="submit">تأیید موبایل</button>
+              </form>
+              <div style="margin-top:6px"><a class="btn btn--ghost btn--sm" href="{% url 'password_link' u.id %}">لینک رمز</a></div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small">ورود به حساب یک کاربر برای رفع مشکل است؛ در بالای سایت یادآوری می‌شود و با یک دکمه برمی‌گردی. هر ورود در لاگ سرور ثبت می‌شود.</p>
+  </div>
+</section>
+{% endblock %}

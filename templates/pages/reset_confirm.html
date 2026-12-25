@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}رمز تازه — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap prose" style="max-width:520px">
+    <div class="section__head"><div class="kicker">بازیابی رمز</div><h2>رمز تازه بگذار</h2></div>
+    {% if validlink %}
+      <form method="post" class="card">{% csrf_token %}
+        <label>رمز تازه<input class="input" type="password" name="new_password1" id="npw1" required>
+          <button class="btn btn--ghost btn--sm" type="button" data-pw-toggle="#npw1">نمایش رمز</button></label>
+        <label>تکرار رمز تازه<input class="input" type="password" name="new_password2" id="npw2" required>
+          <button class="btn btn--ghost btn--sm" type="button" data-pw-toggle="#npw2">نمایش رمز</button></label>
+        <p style="margin-top:14px"><button class="btn btn--primary" type="submit">ثبت رمز</button></p>
+      </form>
+    {% else %}
+      <div class="card"><p class="muted">این لینک منقضی شده است. لطفاً از ادمین لینک تازه بگیر.</p></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

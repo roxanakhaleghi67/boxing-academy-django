@@ -7,13 +7,19 @@ always answers. No external API and no per-call cost.
 """
 from django.conf import settings
 
-from .llm import generate
+from .llm import generate, generate_stream
 from .rag import get_index
 
 SYSTEM = (
     "تو «دستیار آکادمی بوکس خالقی» هستی. فقط و فقط بر پایهٔ «متن مرجع» پاسخ بده. "
+    "متن مرجع از خبرها، مقاله‌ها، مستندات، ترم‌ها، تست‌ها و جدول رکوردهای همین سایت آمده است. "
     "اگر پاسخ در متن مرجع نبود، صادقانه بگو که در اطلاعات آکادمی نیست و کوتاه راهنمایی کن. "
-    "پاسخ را کوتاه، دقیق و فارسی بنویس و از حاشیه‌روی پرهیز کن."
+    "پاسخ را کوتاه (حداکثر ۶ خط)، دقیق و فارسی روان بنویس. "
+    "عددها را همان‌طور که در متن مرجع آمده بیاور و تغییر نده یا گرد نکن. "
+    "اگر از خبر، مقاله یا رکورد استفاده کردی، خط آخر را با «منبع:» شروع کن و نام منبع و تاریخ را بنویس. "
+    "از نشانه‌های مارک‌داون مثل **، #، ## و جدول استفاده نکن؛ متن ساده یا فهرست با خط تیره بنویس.\n"
+    "اگر متن مرجعی با تیتر «روش سرمربی» در متن مرجع بود، آن اولویت اول توست: پاسخ را "
+    "بر پایهٔ همان روش بده و در پایان بنویس «بر پایهٔ روش سرمربی: نام آن متن»."
 )
 
 RULES = [
@@ -58,3 +64,29 @@ def answer(text):
         if ex:
             return ex
     return _canned(text)
+
+
+def stream_answer(text):
+    """Like answer() but yields the model's reply piece by piece for live typing.
+
+    Falls back to the extractive or canned reply when the model says nothing.
+    """
+    text = (text or "").strip()
+    if not text:
+        yield FALLBACK
+        return
+    passages = get_index().retrieve(text, k=getattr(settings, "AI_RAG_TOPK", 4))
+    context = "\n\n".join(f"[{p['title']}]\n{p['text'][:700]}" for p in passages)
+    if context:
+        user = f"متن مرجع:\n{context}\n\nسؤال کاربر: {text}\n\nپاسخ:"
+        got = False
+        for piece in generate_stream(SYSTEM, user, timeout=getattr(settings, "AI_CHAT_TIMEOUT", 60)):
+            got = True
+            yield piece
+        if got:
+            return
+        ex = _extractive(passages)
+        if ex:
+            yield ex
+            return
+    yield _canned(text)

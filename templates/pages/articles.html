@@ -3,7 +3,7 @@
 {% block content %}
 <section class="section">
   <div class="wrap">
-    <div class="section__head"><div class="kicker">دانش</div><h2>مقالات علمی و تحلیلی بوکس</h2></div>
+    <div class="section__head"><div class="kicker">دانش</div><h2>مقالات علمی و تحلیلی بوکس</h2><p class="muted">پژوهش‌های تازه از منابع علمی دسترسی‌آزاد (Europe PMC) روزانه به‌صورت خودکار افزوده می‌شوند. عنوان و خلاصهٔ فارسی هر مقاله به‌صورت خودکار ساخته می‌شود و متن اصلی در همان صفحه کنار خلاصه می‌آید.</p></div>
     <div class="chips">
       <a class="chip {% if not kind %}is-active{% endif %}" href="{% url 'articles' %}">همه</a>
       <a class="chip" href="{% url 'articles_scientific' %}">علمی</a>
@@ -12,10 +12,12 @@
     <div class="grid grid-3">
       {% for a in articles %}
         <div class="card article-card" data-reveal>
+          {% include "partials/cover.html" with img=a.cover_url label=a.get_kind_display alt=a.display_title %}
           <span class="card__tag">{{ a.get_kind_display }}</span>
-          <a href="{% url 'article' a.slug %}"><h3>{{ a.title }}</h3></a>
-          <p class="muted">{{ a.summary }}</p>
-          <div class="meta muted small">{{ a.published_at }} · {{ a.read_minutes }} دقیقه · {{ a.author }}</div>
+          <a href="{% url 'article' a.slug %}"><h3>{{ a.display_title }}</h3></a>
+          {% if a.summary_fa %}<p class="muted small">{{ a.summary_fa }}</p>{% elif a.summary %}<p class="muted small">{{ a.summary }}</p>{% endif %}
+          <div class="meta muted small">{{ a.published_at }} · {{ a.read_minutes }} دقیقه{% if a.author %} · {{ a.author }}{% endif %}</div>
+          {% if a.source_url %}<a class="chip" href="{{ a.source_url }}" target="_blank" rel="noopener">{{ a.source_name|default:"منبع علمی" }}</a>{% endif %}
         </div>
       {% empty %}<p class="muted">مقاله‌ای ثبت نشده است.</p>{% endfor %}
     </div>

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}بازیابی رمز — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap prose" style="max-width:520px">
+    <div class="section__head"><div class="kicker">بازیابی رمز</div><h2>رمزت را فراموش کرده‌ای؟</h2>
+      <p class="muted">نام کاربری یا شمارهٔ موبایل حسابت را بنویس. کد بازیابی برای همان شماره پیامک می‌شود و بعد رمز تازه می‌گذاری.</p></div>
+    <form method="post" class="card">{% csrf_token %}
+      <label>نام کاربری یا موبایل<input class="input" name="who" required></label>
+      <p style="margin-top:14px"><button class="btn btn--primary" type="submit">ارسال کد بازیابی</button></p>
+    </form>
+    <p class="muted small">اگر شمارهٔ موبایلت ثبت نشده یا پیامک نمی‌رسد، به ادمین فنی بگو تا <b>لینک امن تغییر رمز</b> را برایت بسازد.</p>
+    <p><a class="btn btn--ghost" href="{% url 'login' %}">بازگشت به ورود</a></p>
+  </div>
+</section>
+{% endblock %}

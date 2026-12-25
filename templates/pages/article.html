@@ -1,13 +1,38 @@
 {% extends "base.html" %}
-{% block title %}{{ article.title }} — خالقی{% endblock %}
+{% block title %}{{ article.display_title }} — خالقی{% endblock %}
 {% block content %}
 <section class="section">
   <div class="wrap prose">
     <span class="card__tag">{{ article.get_kind_display }}</span>
-    <h1>{{ article.title }}</h1>
-    <p class="muted small">{{ article.published_at }} · {{ article.read_minutes }} دقیقه · {{ article.author }}</p>
-    <p>{{ article.summary }}</p>
-    <div>{{ article.body|linebreaks }}</div>
+    <h1>{{ article.display_title }}</h1>
+    <p class="muted small">{{ article.published_at }} · {{ article.read_minutes }} دقیقه{% if article.author %} · {{ article.author }}{% endif %}{% if article.source_name %} · منبع: {{ article.source_name }}{% endif %}</p>
+
+    <div class="article-hero">
+      {% include "partials/cover.html" with img=article.cover_url label=article.get_kind_display alt=article.display_title %}
+    </div>
+
+    {% if article.summary_fa %}
+      <div class="card" style="margin:18px 0">
+        <span class="card__tag">خلاصهٔ فارسی</span>
+        <p style="margin-top:10px">{{ article.summary_fa }}</p>
+        <p class="muted small" style="margin-top:8px">این خلاصه به‌صورت خودکار از متن اصلی ساخته شده و عددها و نام‌ها از متن اصلی گرفته شده‌اند. متن اصلی پایین همین صفحه و در منبع علمی است.</p>
+      </div>
+    {% elif article.summary %}
+      <p>{{ article.summary }}</p>
+    {% endif %}
+
+    <div style="margin:18px 0" id="ai">
+      {% include "partials/ai_tools.html" with kind="article" obj=article %}
+    </div>
+
+    {% if article.source_url %}<p><a class="btn btn--ghost btn--sm" href="{{ article.source_url }}" target="_blank" rel="noopener">متن اصلی در منبع علمی</a></p>{% endif %}
+
+    {% if article.title_fa %}<p class="muted small">عنوان اصلی: {{ article.title }}</p>{% endif %}
+
+    <h2 style="margin-top:26px">متن اصلی</h2>
+    <p class="muted small">متن اصلی به زبان مقاله است و برای دقت و استناد کنار خلاصهٔ فارسی آمده.</p>
+    <div dir="auto">{{ article.body|linebreaks }}</div>
+
     <a class="btn btn--ghost" href="{% url 'articles' %}">بازگشت به مقالات</a>
   </div>
 </section>

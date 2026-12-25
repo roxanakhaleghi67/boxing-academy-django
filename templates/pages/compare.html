@@ -4,16 +4,39 @@
 <section class="section">
   <div class="wrap">
     <div class="section__head"><div class="kicker">مسیر پیشرفت</div><h2>کجای مسیر هستی؟</h2>
-      <p>شاخص‌های آمادگی جسمانی عمومی و تخصصی بوکسورهای بین‌المللی و رکوردهای المپیک، در یک جدول؛ به‌همراه فاصلهٔ تو تا هر رکورد و برآورد زمان رسیدن.</p></div>
+      <p class="muted small">روی نام هر شاخص کلیک کن تا تعریف علمی، فرمول محاسبه و روش اندازه‌گیری‌اش را ببینی.</p>
+      <p>پارامترهای مدرن و تخصصی بوکسور (نیروی ضربه، نرخ ضربه، زمان واکنش، VO2max، HRV، ترکیب بدن، بار تمرین و…) در یک جدول، همراه با مرجع علمی هر شاخص. جدول هر هفته به‌صورت خودکار از Europe PMC به‌روز می‌شود و لینک مطالعه ثبت می‌شود؛ عدد ساختگی در جدول نیست.</p></div>
     <table class="table" data-reveal>
-      <thead><tr><th>شاخص</th><th>آماتور</th><th>نخبهٔ بین‌المللی</th><th>رکورد المپیک</th><th>واحد</th></tr></thead>
+      <thead><tr><th>شاخص</th><th>واحد</th><th>آماتور</th><th>نخبهٔ بین‌المللی</th><th>رکورد المپیک</th><th>مرجع علمی (میانهٔ مطالعات)</th><th>منبع و آخرین همگام‌سازی</th></tr></thead>
       <tbody>
         {% for b in benchmarks %}
-          <tr><td>{{ b.title }}</td><td>{{ b.amateur_standard|default:"—" }}</td><td>{{ b.elite_standard|default:"—" }}</td><td>{{ b.olympic_reference|default:"—" }}</td><td>{{ b.unit }}</td></tr>
+          <tr>
+            <td>
+              <details>
+                <summary style="cursor:pointer;font-weight:600">{{ b.title }}</summary>
+                <div class="small" style="margin-top:10px;max-width:560px;line-height:1.9">
+                  {% if b.definition %}<p><b>تعریف علمی:</b> {{ b.definition }}</p>{% endif %}
+                  {% if b.formula %}<p><b>فرمول:</b> <code style="white-space:pre-wrap">{{ b.formula }}</code></p>{% endif %}
+                  {% if b.measured_by %}<p><b>روش اندازه‌گیری:</b> {{ b.measured_by }}</p>{% endif %}
+                  {% if b.levels_note %}<p><b>منبع ستون‌های سطح:</b> {{ b.levels_note }}</p>{% endif %}
+                </div>
+              </details>
+            </td>
+            <td>{{ b.unit|default:"—" }}</td>
+            <td>{{ b.amateur_standard|default:"—" }}</td>
+            <td>{{ b.elite_standard|default:"—" }}</td>
+            <td>{{ b.olympic_reference|default:"—" }}</td>
+            <td>{% if b.evidence_value %}{{ b.evidence_value }}{% if b.evidence_n %} <span class="muted small">({{ b.evidence_n }} مطالعه)</span>{% endif %}{% else %}—{% endif %}</td>
+            <td class="small">
+              {% if b.source_url %}<a href="{{ b.source_url }}" target="_blank" rel="noopener">{{ b.source_name|truncatechars:60 }}</a>{% elif b.source_name %}{{ b.source_name|truncatechars:60 }}{% else %}—{% endif %}
+              {% if b.source_note %}<span class="muted">{{ b.source_note }}</span>{% endif %}
+              {% if b.synced_at %}<span class="muted">· {{ b.synced_at|date:"Y/m/d" }}</span>{% endif %}
+            </td>
+          </tr>
         {% endfor %}
       </tbody>
     </table>
-    <p class="muted small" style="margin-top:12px">داده‌های این جدول نمونه‌اند و در نسخهٔ نهایی با منابع رسمی (کمیتهٔ المپیک و فدراسیون) جایگزین می‌شوند.</p>
+    <p class="muted small" style="margin-top:12px">ستون «مرجع علمی» میانهٔ عددهای گزارش‌شده در مقاله‌های دسترسی‌آزاد است و جای استاندارد رسمی فدراسیون را نمی‌گیرد. ستون‌های آماتور، نخبه و رکورد المپیک تا وقتی منبع رسمی وصل نشده خالی می‌مانند.</p>
 
     {% if boxer %}
       <div class="section__head" style="margin-top:40px" data-reveal><div class="kicker">وضعیت تو</div><h2>فاصله و مسیر رسیدن</h2></div>

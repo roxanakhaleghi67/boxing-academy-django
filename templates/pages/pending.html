@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}در انتظار تأیید — خالقی{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap" style="max-width:620px;text-align:center">
+    <div class="section__head"><div class="kicker">ثبت‌نام کامل شد</div><h2>حساب شما در انتظار تأیید ادمین است</h2></div>
+    <div class="card" style="padding:22px">
+      <p>موبایل شما تأیید شد. نقش‌هایی که انتخاب کرده‌اید پس از <b>تأیید ادمین</b> فعال می‌شوند.</p>
+      <p class="muted small">به‌محض تأیید، به پروفایل و همهٔ امکانات مربوط به نقش خود دسترسی پیدا می‌کنید.</p>
+      <a class="btn btn--ghost" href="{% url 'logout' %}">خروج</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

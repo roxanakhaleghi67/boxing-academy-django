@@ -6,6 +6,49 @@
     {% if not boxer %}
       <div class="card"><h2>پروفایل ورزشکار پیدا نشد</h2><p class="muted">برای دیدن داشبورد، ابتدا پروفایل ورزشکار بسازید.</p><a class="btn btn--primary" href="{% url 'register' %}">ساخت پروفایل</a></div>
     {% else %}
+    <div class="card" data-reveal style="margin-bottom:18px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <div><b>تازه‌ای؟</b> <span class="muted">راهنمای گام‌به‌گام عضویت، تست‌ها، دوقلوی دیجیتال و اتصال ساعت.</span></div>
+      <div><a class="btn btn--primary btn--sm" href="{% url 'guide' %}">راهنمای ورزشکار</a>
+           <a class="btn btn--line btn--sm" href="{% url 'app_page' %}">اپ اندروید</a></div>
+    </div>
+    {% if comments %}
+      <div class="card" style="margin-bottom:18px">
+        <span class="card__tag">کامنت مربی و مدیر</span>
+        {% for c in comments %}
+          <div style="border-bottom:1px solid var(--line);padding:8px 0">
+            <b>{{ c.author.display_name|default:c.author.username }}</b>
+            <span class="muted small">{{ c.created_at|date:"Y/m/d H:i" }}</span>
+            <p style="margin-top:4px">{{ c.text|linebreaksbr }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if trend and trend.has_data %}
+      <div class="card" style="margin-bottom:18px">
+        <span class="card__tag">روند شاخص‌ها</span>
+        <ul class="check-list small">{% for line in trend.summary %}<li>{{ line }}</li>{% endfor %}</ul>
+        <div class="grid grid-3">
+          {% for c in trend.charts %}
+            <div class="card" style="background:transparent">
+              <b class="small">{{ c.title }}</b>
+              <div class="chart-box">{{ c.svg|safe }}</div>
+              <div class="muted small">{{ c.last }} {{ c.unit }} · {{ c.pct }}% {{ c.state_fa }}</div>
+            </div>
+          {% endfor %}
+        </div>
+        <p style="margin-top:10px">
+          <a class="btn btn--primary btn--sm" href="{% url 'trends' %}">نمودارها و تحلیل کامل</a>
+          <a class="btn btn--line btn--sm" href="{% url 'export_data' %}?format=csv">دانلود داده (CSV)</a>
+          <a class="btn btn--ghost btn--sm" href="{% url 'export_data' %}?format=json">JSON</a>
+        </p>
+      </div>
+    {% elif boxer %}
+      <div class="card" style="margin-bottom:18px">
+        <span class="card__tag">روند شاخص‌ها</span>
+        <p class="muted small">هنوز دو آزمون ثبت‌شده نداری؛ با ثبت نتیجهٔ دوم نمودار روند خودکار ساخته می‌شود.</p>
+      </div>
+    {% endif %}
     <div class="split">
       <div class="card" data-reveal>
         <span class="card__tag">پروفایل ورزشکار</span>
@@ -21,7 +64,7 @@
         <span class="card__tag">نقاط قوت و ضعف</span>
         <h3 style="color:var(--ok)">نقاط قوت</h3>
         {% for s in strengths %}<span class="pill pill--ok">{{ s.test.name }} — {{ s.percent_of_intl }}٪</span> {% empty %}<span class="muted small">هنوز تستی ثبت نشده.</span>{% endfor %}
-        <h3 style="color:#f3a9b0;margin-top:16px">نیازمند توجه</h3>
+        <h3 style="color:#8fd0ff;margin-top:16px">نیازمند توجه</h3>
         {% for s in weaknesses %}<span class="pill pill--bad">{{ s.test.name }} — {{ s.percent_of_intl }}٪</span> {% empty %}<span class="muted small">—</span>{% endfor %}
         <p class="muted small" style="margin-top:14px">درصدها نسبت به شاخص بین‌المللی هر تست محاسبه شده‌اند.</p>
       </div>
@@ -33,18 +76,43 @@
       <div class="card" data-reveal>
         <span class="card__tag">دوقلوی دیجیتال</span>
         {% if twin %}
-          <div class="twin-stats">
-            <div class="twin-stat"><b>{{ twin.readiness }}</b><span>آمادگی</span></div>
-            <div class="twin-stat"><b>{{ twin.fatigue }}</b><span>خستگی</span></div>
-            <div class="twin-stat"><b>{{ twin.recovery }}</b><span>ریکاوری</span></div>
-          </div>
-          <p><span class="pill pill--{{ twin.level }}">وضعیت: {{ twin.level_fa }}</span></p>
+          {% if twin.has_data %}
+            <div class="twin-stats">
+              <div class="twin-stat"><b>{{ twin.readiness }}</b><span>آمادگی</span></div>
+              <div class="twin-stat"><b>{{ twin.fatigue }}</b><span>خستگی</span></div>
+              <div class="twin-stat"><b>{{ twin.recovery }}</b><span>ریکاوری</span></div>
+            </div>
+            <p><span class="pill pill--{{ twin.level }}">وضعیت: {{ twin.level_fa }}</span>
+              <span class="muted small">منبع: {{ twin.source_fa }}</span></p>
+          {% else %}
+            <div class="twin-stats">
+              <div class="twin-stat"><b>—</b><span>آمادگی</span></div>
+              <div class="twin-stat"><b>—</b><span>خستگی</span></div>
+              <div class="twin-stat"><b>—</b><span>ریکاوری</span></div>
+            </div>
+            <p><span class="pill pill--muted">داده کافی نیست</span>
+              <span class="muted small">تا تست یا دادهٔ ساعت نرسد، عددی نشان نمی‌دهیم.</span></p>
+          {% endif %}
           <a class="btn btn--primary" href="{% url 'lab' %}">آزمایشگاه دوقلوی دیجیتال و سناریوها</a>
         {% else %}<p class="muted">به‌زودی…</p>{% endif %}
       </div>
+      <div class="card" data-reveal id="appUpdateBox" data-latest="{{ app_release.code }}"
+           data-latest-name="{{ app_release.name }}" data-apk="{{ app_release.url }}">
+        <span class="card__tag">اپ اندروید</span>
+        <p class="muted small">آخرین نسخهٔ منتشرشده: <b>{{ app_release.name }}</b>{% if app_release.at %} · {{ app_release.at|date:"Y/m/d" }}{% endif %}</p>
+        {% if app_release.notes %}
+          <ul class="muted small" style="padding-right:16px;margin:6px 0">
+            {% for n in app_release.notes|slice:":3" %}<li>{{ n }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+        <p class="muted small" id="appUpdateNote"></p>
+        <a class="btn btn--primary btn--sm" id="appUpdateBtn" href="{{ app_release.url }}" download>دریافت / به‌روزرسانی اپ</a>
+      </div>
       <div class="card" data-reveal>
         <span class="card__tag">اتصال‌ها</span>
-        <div class="test-row"><span>دستگاه‌های وصل‌شده</span><span class="val">{{ devices|length }}</span></div>
+        <div class="test-row"><span>دستگاه‌های ثبت‌شده</span><span class="val">{{ devices|length }}</span></div>
+        <div class="test-row"><span>وضعیت دادهٔ واقعی</span><span class="val">{% if has_real %}دریافت شده{% else %}هنوز داده‌ای نرسیده{% endif %}</span></div>
+        <div class="test-row"><span>آخرین دادهٔ واقعی</span><span class="val">{% if last_real_at %}{{ last_real_at|date:"Y/m/d H:i" }}{% else %}—{% endif %}</span></div>
         <div class="test-row"><span>کانال تلگرام / واتساپ</span><span class="val">{{ channels|length }}</span></div>
         <div class="test-row"><span>پروفایل بیرونی (فدراسیون/قهرمانی)</span><span class="val">{{ external_profiles|length }}</span></div>
         <div class="test-row"><span>هشدارها</span><span class="val">{{ alerts|length }}</span></div>
@@ -104,6 +172,18 @@
       </div>
     </div>
     {% endif %}
+
+    <div class="section__head" style="margin-top:40px" data-reveal><div class="kicker">دسترسی سریع</div><h2>بخش‌های سامانه</h2></div>
+    <div class="grid grid-4">
+      <a class="card card--link" data-reveal href="{% url 'techniques' %}"><div class="icon-badge">🥊</div><h3>کتابخانهٔ حرکت</h3><p class="muted">ویدئوی هر ضربه و دفاع، با مقایسهٔ حرکت خودت.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'compare' %}"><div class="icon-badge">🥇</div><h3>مقایسه و رکوردها</h3><p class="muted">تعریف و فرمول هر شاخص، با منبع.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'trends' %}"><div class="icon-badge">📈</div><h3>روند و گزارش</h3><p class="muted">نمودار روند و خروجی CSV/JSON.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'coach_method' %}"><div class="icon-badge">🧭</div><h3>روش سرمربی</h3><p class="muted">مرجع اصلی پاسخ‌های دستیار.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'guide' %}"><div class="icon-badge">🧑‍🏫</div><h3>راهنمای ورزشکار</h3><p class="muted">گام‌به‌گام تا تست و برنامه.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'sources' %}"><div class="icon-badge">🔍</div><h3>منابع و روش اعداد</h3><p class="muted">هر عدد از کدام مطالعه آمده.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'news' %}"><div class="icon-badge">📰</div><h3>اخبار بوکس جهان</h3><p class="muted">خلاصهٔ فارسی با متن اصلی.</p></a>
+      <a class="card card--link" data-reveal href="{% url 'notifications' %}"><div class="icon-badge">🔔</div><h3>اعلان‌ها</h3><p class="muted">منشن‌ها و کارهای تازه.</p></a>
+    </div>
   </div>
 </section>
 {% endblock %}

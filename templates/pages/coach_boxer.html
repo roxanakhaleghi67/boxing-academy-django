@@ -14,6 +14,44 @@
       <span class="muted small">پیش‌نویس قبلیِ تأییدنشده جایگزین می‌شود.</span>
     </form>
 
+    <div class="card" style="margin-bottom:22px">
+      <span class="card__tag">برگهٔ آزمون</span>
+      <p class="muted small">عکس برگهٔ تست را بگذار تا عددها روی سرور خوانده شوند و بعد از تأیید تو به‌عنوان نمره ثبت شوند.</p>
+      <a class="btn btn--line" href="{% url 'test_sheet' boxer.id %}">📷 خواندن برگهٔ تست از عکس (OCR)</a>
+    </div>
+
+
+    <div class="card" style="margin:24px 0">
+      <span class="card__tag">کامنت برای ورزشکار</span>
+      {% if user.can_comment %}
+        <form method="post">{% csrf_token %}
+          <textarea class="input" name="comment" rows="3" placeholder="مثلاً: @مربی در این هفته روی کار پا نظارت کن. ضربهٔ راست زودتر برگردد."></textarea>
+          <label class="small" style="display:block;margin-top:10px">منشن‌کردن (سر مربی و بقیهٔ کادر):</label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
+            {% for u in mentionable %}
+              <label class="chip" style="cursor:pointer">
+                <input type="checkbox" name="mentions" value="{{ u.id }}" style="margin-inline-end:6px">
+                {% if u.display_name %}{{ u.display_name }}{% else %}{{ u.username }}{% endif %}
+                {% if u.is_head_coach %}(سر مربی){% endif %}
+              </label>
+            {% endfor %}
+          </div>
+          <p style="margin-top:12px"><button class="btn btn--primary btn--sm" type="submit">ثبت کامنت</button>
+            <span class="muted small">هر کس منشن شود در زنگ اعلان‌هایش پیام می‌گیرد.</span></p>
+        </form>
+      {% else %}
+        <p class="muted small">گذاشتن کامنت برای مربی، سر مربی، مدیر و ادمین باز است.</p>
+      {% endif %}
+
+      {% for c in comments %}
+        <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:12px">
+          <b>{{ c.author.display_name|default:c.author.username }}</b>
+          <span class="muted small">{{ c.created_at|date:"Y/m/d H:i" }}
+            {% for m in c.mentions.all %}· <span class="chip">@{{ m.display_name|default:m.username }}</span>{% endfor %}</span>
+          <p style="margin-top:6px">{{ c.text|linebreaksbr }}</p>
+        </div>
+      {% empty %}<p class="muted small">هنوز کامنتی ثبت نشده است.</p>{% endfor %}
+    </div>
     <div class="section__head"><div class="kicker">تمرین</div><h3>پیش‌نویس‌های تمرین</h3></div>
     {% for p in training_drafts %}
       <div class="card" data-reveal style="margin-bottom:16px">

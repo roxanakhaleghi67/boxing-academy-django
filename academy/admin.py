@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Benchmark, Term, Test, TestScore
+from .models import Benchmark, Term, Test, TestScore, TestSheet
 
 
 class TestInline(admin.TabularInline):
@@ -39,3 +39,9 @@ class BenchmarkAdmin(admin.ModelAdmin):
     list_display = ("title", "metric", "unit", "amateur_standard", "elite_standard", "olympic_reference")
     list_filter = ("metric", "direction")
     search_fields = ("title",)
+
+
+@admin.register(TestSheet)
+class TestSheetAdmin(admin.ModelAdmin):
+    list_display = ("boxer", "created_at", "uploaded_by")
+    search_fields = ("boxer__user__username",)
