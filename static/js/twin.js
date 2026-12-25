@@ -1381,11 +1381,26 @@
       blending: THREE.AdditiveBlending, depthWrite: false });
     paths.forEach(function (pts) {
       if (pts.length < 3) return;
-      // منحنی را سه بار نمونه می‌گیریم و هر نمونه را داخل بدن می‌بریم تا هیچ‌جا بیرون نزند
-      var curve2 = new THREE.CatmullRomCurve3(pts);
-      for (var pass = 0; pass < 3; pass++) {
-        curve2 = new THREE.CatmullRomCurve3(curve2.getPoints(56).map(function (p) { return pullInside(p); }));
+      // مسیر را با تقسیم و هموارسازی می‌سازیم و بعد از هر مرحله هر نقطه را داخل بدن
+      // می‌بریم؛ پس هیچ نقطه‌ای از مسیر بیرون نمی‌ماند (و درون‌یابی centripetal از
+      // بیرون‌زدگی بین نقاط جلوگیری می‌کند).
+      var pts2 = pts.map(function (p) { return pullInside(p.clone()); });
+      for (var it = 0; it < 6; it++) {
+        var next = [];
+        for (var j = 0; j < pts2.length; j++) {
+          next.push(pts2[j]);
+          if (j + 1 < pts2.length) {
+            var mid = pts2[j].clone().add(pts2[j + 1]).multiplyScalar(0.5);
+            next.push(pullInside(mid));
+          }
+        }
+        for (var j2 = 1; j2 < next.length - 1; j2++) {
+          next[j2].lerp(next[j2 - 1].clone().add(next[j2 + 1]).multiplyScalar(0.5), 0.5);
+          pullInside(next[j2]);
+        }
+        pts2 = next;
       }
+      var curve2 = new THREE.CatmullRomCurve3(pts2, false, "centripetal", 0.5);
       var rMax = 0.006 * sc;
       var tang = new THREE.Vector3();
       for (var i = 0; i <= 20; i++) {
@@ -1396,7 +1411,7 @@
         if (isFinite(rr)) rMax = Math.min(rMax, rr - 0.005);
       }
       rMax = Math.max(0.002, Math.min(0.006 * sc, rMax));
-      var tube = new THREE.Mesh(new THREE.TubeGeometry(curve2, 64, rMax, 7, false), mat);
+      var tube = new THREE.Mesh(new THREE.TubeGeometry(curve2, Math.min(200, Math.max(64, pts2.length * 2)), rMax, 7, false), mat);
       g.add(tube);
       vesselMeshes.push(tube);
       flowCurves.push(curve2);
