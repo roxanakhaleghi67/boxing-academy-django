@@ -613,3 +613,8 @@ a.product__media{display:block;color:inherit;text-decoration:none}
 .hero-list a:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .news-item a{color:inherit;text-decoration:none}
 .news-item a:hover b{color:var(--accent)}
+
+/* نوار لایه‌های بدن در دوقلوی دیجیتال */
+.layer-bar { display:inline-flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+.layer-bar .btn.is-on { border-color:rgba(90,220,255,.75); box-shadow:0 0 0 1px rgba(90,220,255,.35) inset, 0 0 12px rgba(90,220,255,.18); color:#eaf7ff; }
+@media (max-width:520px){ .layer-bar { width:100%; } .layer-bar .btn { flex:1 1 46%; font-size:12px; } }

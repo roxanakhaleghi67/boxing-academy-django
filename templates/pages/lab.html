@@ -22,6 +22,15 @@
             <button type="button" class="btn btn--ghost btn--sm" id="twinModeBtn">پوست واقعی</button>
             <button type="button" class="btn btn--ghost btn--sm" id="twinBoneBtn">لایهٔ استخوان</button>
             <button type="button" class="btn btn--ghost btn--sm" id="twinInjuryBtn">نمایش نقاط آسیب</button>
+            <span class="muted small" style="display:block;margin-top:4px">لایه‌های بدن:</span>
+            <span class="layer-bar">
+              <button type="button" class="btn btn--ghost btn--sm is-on" id="layerBtn_skin" aria-pressed="true">پوست</button>
+              <button type="button" class="btn btn--ghost btn--sm is-on" id="layerBtn_bones" aria-pressed="true">استخوان</button>
+              <button type="button" class="btn btn--ghost btn--sm" id="layerBtn_muscle" aria-pressed="false">عضله</button>
+              <button type="button" class="btn btn--ghost btn--sm" id="layerBtn_organs" aria-pressed="false">اعضا (قلب، ریه، مغز)</button>
+              <button type="button" class="btn btn--ghost btn--sm" id="layerBtn_vessels" aria-pressed="false">قلب و عروق زنده</button>
+            </span>
+            <span class="muted small" id="layerLive" style="display:block;margin-top:4px">ضربان: — · منبع: بدون داده</span>
             <span class="muted small">منبع: {{ twin.source_fa }}{% if twin.when %} · {{ twin.when|date:"Y/m/d H:i" }}{% endif %}{% if twin.estimated %} · تخمینی{% endif %}</span>
           </div>
         </div>
@@ -381,6 +390,7 @@
   "is_default": {% if boxer.height_cm %}false{% else %}true{% endif %},
   "has_data": {% if twin.has_data %}true{% else %}false{% endif %},
   "body_factors": {{ body_json|safe }},
+  "body": {{ body_all_json|safe }},
   "anny_url": "{{ anny_url }}",
   "anny_joints_url": "{{ anny_joints_url }}",
   "injuries": []
@@ -388,5 +398,5 @@
 <script src="{% static 'vendor/three137.min.js' %}"></script>
 <script src="{% static 'vendor/GLTFLoader.js' %}"></script>
 <script src="{% static 'vendor/human-data.js' %}"></script>
-<script src="{% static 'js/twin.js' %}?v=32"></script>
+<script src="{% static 'js/twin.js' %}?v=33"></script>
 {% endblock %}

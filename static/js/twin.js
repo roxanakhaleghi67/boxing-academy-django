@@ -25,7 +25,7 @@
     resting_hr: 62, sleep_h: 7.5, hrv: 68,
     level: "ok", height_cm: 178, weight_kg: 76,
     stance: "orthodox", branch: "general", face_photo: "",
-    is_default: false, injuries: [], body_factors: null,
+    is_default: false, injuries: [], body_factors: null, body: null,
     has_data: false, anny_url: "", anny_joints_url: ""
   };
   var raw = document.getElementById("twinData");
@@ -166,6 +166,7 @@
   function setBones(on) {
     bonesOn = !!on;
     jointMeshes.forEach(function (mesh) { mesh.visible = bonesOn; });
+    if (typeof setLayer === "function") setLayer("bones", bonesOn);
     var b = document.getElementById("twinBoneBtn");
     if (b) b.classList.toggle("is-on", bonesOn);
   }
@@ -410,6 +411,9 @@
       if (figure.children[i] !== injuryGroup) figure.remove(figure.children[i]);
     }
     surfaceMeshes = []; jointMeshes = []; mixer = null; hasHuman = false;
+    layerGroups = {}; jointNodes = []; jointList = []; jointIndex = {};
+    heartMesh = null; lungMeshes = []; brainMesh = null;
+    vesselMeshes = []; flowDots = []; flowCurves = []; flowMats = [];
     while (injuryGroup.children.length) injuryGroup.remove(injuryGroup.children[0]);
   }
 
@@ -458,6 +462,7 @@
         jointMeshes.push(lines);
       }
       nodes.forEach(function (o) { figure.add(o); });
+      buildLayers(js, nodes);
     }
     applyMaterialSet(mode);
     setBones(bonesOn);
@@ -777,6 +782,375 @@
     bar(h * 0.74, clamp(hrv / 120, 0, 1), VI, PK, String(Math.round(hrv)), "HRV");
   }
 
+  /* ---------- body layers: skin / bones / muscle / organs / vessels ---------- */
+  /* همهٔ لایه‌ها از مفصل‌های واقعی مدل ساخته می‌شوند تا با شکل بدن هم‌اندازه باشند.
+     استخوان از خودِ اسکلت مدل درمی‌آید؛ عضله، عروق و اعضا شکل تقریبی و برای نمایش زنده‌اند. */
+  var layers = { skin: true, bones: true, muscle: false, organs: false, vessels: false };
+  var layerGroups = {};
+  var jointNodes = [], jointIndex = {};
+  var liveHr = 0, liveHrv = 0, liveAt = 0;
+  var heartMesh = null, heartBase = 1, lungMeshes = [], brainMesh = null;
+  var vesselMeshes = [], flowDots = [], flowCurves = [], flowMats = [];
+  var pulseT = 0, breathT = 0;
+
+  function layerGroup(name) {
+    if (!layerGroups[name]) {
+      layerGroups[name] = new THREE.Group();
+      layerGroups[name].name = "layer_" + name;
+      figure.add(layerGroups[name]);
+    }
+    return layerGroups[name];
+  }
+
+  function layerLive() {
+    return liveHr > 0 && (Date.now() - liveAt) < 90000;
+  }
+
+  function liveHrValue() {
+    if (layerLive()) return liveHr;
+    var v = num(data.heart_rate, 0);
+    if (!v) v = num(data.resting_hr, 0);
+    return v || 0;
+  }
+
+  function layerReadout() {
+    var el = document.getElementById("layerLive");
+    if (!el) return;
+    var hr = liveHrValue();
+    var src = layerLive() ? "بلوتوث، زنده" : (hr ? "آخرین دادهٔ ثبت‌شده" : "بدون داده");
+    var txt = "ضربان: " + (hr ? hr + " bpm" : "—") + " · منبع: " + src;
+    if (liveHrv > 0) txt += " · HRV: " + liveHrv + " ms";
+    var b = data.body || {};
+    if (b.lean_mass) txt += " · تودهٔ عضلانی: " + b.lean_mass + " kg · FFMI " + b.ffmi;
+    el.textContent = txt;
+  }
+
+  function setLayer(name, on) {
+    if (!(name in layers)) return;
+    layers[name] = !!on;
+    if (layerGroups[name]) layerGroups[name].visible = layers[name];
+    if (name === "skin") surfaceMeshes.forEach(function (m) { m.visible = layers.skin; });
+    if (name === "bones") jointMeshes.forEach(function (m) { m.visible = layers.bones; });
+    var b = document.getElementById("layerBtn_" + name);
+    if (b) {
+      b.classList.toggle("is-on", layers[name]);
+      b.setAttribute("aria-pressed", layers[name] ? "true" : "false");
+    }
+    if (name === "bones") {
+      var old = document.getElementById("twinBoneBtn");
+      if (old) old.classList.toggle("is-on", layers.bones);
+    }
+    layerReadout();
+  }
+
+  function layerSeg(a, b, r1, r2, mat) {
+    var dir = new THREE.Vector3().subVectors(b, a);
+    var len = dir.length();
+    if (len < 1e-5) return null;
+    var g = new THREE.CylinderGeometry(r2, r1, len, 10, 1, false);
+    var m = new THREE.Mesh(g, mat);
+    m.position.copy(a).addScaledVector(dir, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    return m;
+  }
+
+  function layerBall(p, r, mat, sy, sz) {
+    var m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat);
+    m.position.copy(p);
+    if (sy || sz) m.scale.set(1, sy || 1, sz || 1);
+    return m;
+  }
+
+  function boneRadius(name) {
+    var n = String(name || "");
+    if (/^upperleg01/.test(n)) return 0.019;
+    if (/^upperleg02/.test(n)) return 0.016;
+    if (/^lowerleg01/.test(n)) return 0.015;
+    if (/^lowerleg02/.test(n)) return 0.012;
+    if (/^foot/.test(n)) return 0.011;
+    if (/^toe/.test(n)) return 0.005;
+    if (/^pelvis/.test(n)) return 0.017;
+    if (/^spine/.test(n)) return 0.014;
+    if (/^clavicle/.test(n)) return 0.010;
+    if (/^shoulder01/.test(n)) return 0.014;
+    if (/^upperarm01/.test(n)) return 0.015;
+    if (/^upperarm02/.test(n)) return 0.013;
+    if (/^lowerarm01/.test(n)) return 0.012;
+    if (/^lowerarm02/.test(n)) return 0.010;
+    if (/^wrist/.test(n)) return 0.009;
+    if (/^metacarpal/.test(n)) return 0.006;
+    if (/^finger/.test(n)) return 0.0035;
+    if (/^neck/.test(n)) return 0.012;
+    if (/^head/.test(n)) return 0.016;
+    if (/^root/.test(n)) return 0.014;
+    if (/^eye/.test(n)) return 0.004;
+    return 0.010;
+  }
+
+  function buildBones() {
+    var g = layerGroup("bones");
+    var sc = H / 1.78;
+    var mat = new THREE.MeshStandardMaterial({ color: 0xf1e9d2, roughness: 0.52, metalness: 0.06 });
+    jointList.forEach(function (j, i) {
+      if (j.p >= 0 && j.p < jointNodes.length) {
+        var r = boneRadius(j.n) * sc;
+        var m = layerSeg(jointNodes[j.p].position, jointNodes[i].position, r, r * 0.9, mat);
+        if (m) { m.name = "bone_" + j.n; g.add(m); }
+      }
+    });
+    jointList.forEach(function (j, i) {
+      var r = boneRadius(j.n) * sc * 1.3;
+      var s = layerBall(jointNodes[i].position, r, mat);
+      g.add(s);
+    });
+    // قفسهٔ سینه: حلقه‌های بیضی بین مهره‌های سینه‌ای تا استخوان ترقوه
+    var p01 = jointPos("spine01"), p04 = jointPos("spine04");
+    var cl = jointPos("clavicle.L"), cr = jointPos("clavicle.R");
+    if (p01 && p04 && cl && cr) {
+      var halfW = Math.abs(cl.x - cr.x) / 2 * 1.22;
+      var depth = halfW * 0.7;
+      var cx = (cl.x + cr.x) / 2, cz = (cl.z + cr.z) / 2;
+      for (var i = 0; i < 6; i++) {
+        var f = i / 5;
+        var y = p04.y + (p01.y - p04.y) * f;
+        var k = 0.72 + 0.36 * Math.sin(Math.PI * (0.22 + 0.62 * f));
+        var w = halfW * k;
+        var d = depth * k;
+        var ring = new THREE.Mesh(new THREE.TorusGeometry(w, 0.0052 * sc, 6, 28), mat);
+        ring.rotation.x = Math.PI / 2;
+        ring.scale.set(1, 1, d / w);
+        ring.position.set(cx, y, cz);
+        g.add(ring);
+      }
+    }
+    // جمجمه و لگن
+    var head = jointPos("head");
+    if (head) {
+      var skull = layerBall(head.clone().add(new THREE.Vector3(0, 0.012 * sc, 0)), 0.078 * sc, mat, 1.14, 1.06);
+      g.add(skull);
+    }
+    var pl = jointPos("pelvis.L"), pr = jointPos("pelvis.R"), root = jointPos("root");
+    if (pl && pr && root) {
+      var wingL = layerBall(pl.clone().add(new THREE.Vector3(0.012 * sc, 0.004 * sc, 0)), 0.048 * sc, mat, 0.85, 0.62);
+      var wingR = layerBall(pr.clone().add(new THREE.Vector3(-0.012 * sc, 0.004 * sc, 0)), 0.048 * sc, mat, 0.85, 0.62);
+      g.add(wingL); g.add(wingR);
+      var sacrum = layerSeg(root.clone().add(new THREE.Vector3(0, -0.02 * sc, 0)), pl.clone(), 0.014 * sc, 0.010 * sc, mat);
+      var sacrum2 = layerSeg(root.clone().add(new THREE.Vector3(0, -0.02 * sc, 0)), pr.clone(), 0.014 * sc, 0.010 * sc, mat);
+      if (sacrum) g.add(sacrum);
+      if (sacrum2) g.add(sacrum2);
+    }
+    g.visible = layers.bones;
+  }
+
+  function buildMuscles() {
+    var g = layerGroup("muscle");
+    var sc = H / 1.78;
+    var f = (data.body && data.body.factors) || {};
+    var armF = f.arm || 1, legF = f.leg || 1;
+    var ffmi = num(data.body && data.body.ffmi, 20);
+    var deep = clamp((ffmi - 18) / 8, 0, 1);
+    var col = new THREE.Color(0xe08a90).lerp(new THREE.Color(0xa8243a), deep);
+    var mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.62, metalness: 0.02,
+      transparent: true, opacity: 0.88 });
+    var groups = [
+      ["upperarm01.L", "lowerarm01.L", 0.043 * armF, "بازو"],
+      ["upperarm01.R", "lowerarm01.R", 0.043 * armF, "بازو"],
+      ["lowerarm01.L", "wrist.L", 0.034 * armF, "ساعد"],
+      ["lowerarm01.R", "wrist.R", 0.034 * armF, "ساعد"],
+      ["upperleg01.L", "lowerleg01.L", 0.075 * legF, "ران"],
+      ["upperleg01.R", "lowerleg01.R", 0.075 * legF, "ران"],
+      ["lowerleg01.L", "foot.L", 0.050 * legF, "ساق"],
+      ["lowerleg01.R", "foot.R", 0.050 * legF, "ساق"],
+      ["neck01", "neck03", 0.034, "گردن"]
+    ];
+    groups.forEach(function (it) {
+      var a = jointPos(it[0]), b = jointPos(it[1]);
+      if (!a || !b) return;
+      var r = it[2] * sc;
+      var m = layerSeg(a, b, r * 0.92, r, mat);
+      if (m) g.add(m);
+      g.add(layerBall(a, r, mat));
+      g.add(layerBall(b, r * 0.86, mat));
+    });
+    // سرشانه، سینه، پشت، شکم، باسن
+    ["shoulder01.L", "shoulder01.R"].forEach(function (n) {
+      var p = jointPos(n);
+      if (p) g.add(layerBall(p, 0.046 * sc * armF, mat, 0.9, 0.95));
+    });
+    var p01 = jointPos("spine01"), p03 = jointPos("spine03"), p05 = jointPos("spine05");
+    if (p01 && p03) {
+      var mid = p01.clone().add(p03).multiplyScalar(0.5);
+      var chest = layerBall(mid.clone().add(new THREE.Vector3(0, 0, 0.012 * sc)), 0.10 * sc, mat, 1.15, 0.72);
+      g.add(chest);
+    }
+    if (p05) g.add(layerBall(p05.clone().add(new THREE.Vector3(0, -0.01 * sc, 0.008 * sc)), 0.085 * sc, mat, 1.0, 0.72));
+    var root = jointPos("root");
+    if (root) g.add(layerBall(root.clone().add(new THREE.Vector3(0, -0.03 * sc, -0.022 * sc)), 0.078 * sc, mat, 0.95, 0.85));
+    g.visible = layers.muscle;
+  }
+
+  function buildOrgans() {
+    var g = layerGroup("organs");
+    var sc = H / 1.78;
+    var l = jointPos("shoulder01.L"), r = jointPos("shoulder01.R");
+    var side = (l && r) ? (l.x >= r.x ? 1 : -1) : 1;
+    var p01 = jointPos("spine01"), p02 = jointPos("spine02"), p03 = jointPos("spine03");
+    var head = jointPos("head");
+    if (p01 && p02) {
+      var hp = p02.clone().add(p01).multiplyScalar(0.5);
+      hp.x += side * 0.028 * sc;
+      hp.z += 0.020 * sc;
+      var hmat = new THREE.MeshStandardMaterial({ color: 0xd6485a, roughness: 0.45, emissive: 0x5a0d18, emissiveIntensity: 0.5 });
+      heartMesh = new THREE.Mesh(new THREE.SphereGeometry(0.042 * sc, 16, 14), hmat);
+      heartMesh.scale.set(1.0, 1.25, 0.95);
+      heartMesh.position.copy(hp);
+      heartBase = 1;
+      g.add(heartMesh);
+    }
+    if (p01 && p03) {
+      var lmat = new THREE.MeshStandardMaterial({ color: 0xe8a0ad, roughness: 0.7, transparent: true, opacity: 0.55 });
+      [-1, 1].forEach(function (s) {
+        var lp = p03.clone().add(p01).multiplyScalar(0.5);
+        lp.x += s * side * 0.052 * sc;
+        lp.y += 0.01 * sc;
+        var lung = new THREE.Mesh(new THREE.SphereGeometry(0.045 * sc, 14, 12), lmat);
+        lung.scale.set(0.85, 2.0, 0.8);
+        lung.position.copy(lp);
+        lungMeshes.push(lung);
+        g.add(lung);
+      });
+    }
+    if (head) {
+      var bmat = new THREE.MeshStandardMaterial({ color: 0xf0b7c4, roughness: 0.75, transparent: true, opacity: 0.6 });
+      brainMesh = new THREE.Mesh(new THREE.SphereGeometry(0.062 * sc, 14, 12), bmat);
+      brainMesh.scale.set(1.05, 0.92, 1.1);
+      brainMesh.position.copy(head.clone().add(new THREE.Vector3(0, 0.012 * sc, 0)));
+      g.add(brainMesh);
+    }
+    g.visible = layers.organs;
+  }
+
+  function buildVessels() {
+    var g = layerGroup("vessels");
+    var sc = H / 1.78;
+    var mat = new THREE.MeshBasicMaterial({ color: 0xff4d63, transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false });
+    flowMats.push(mat);
+    var hp = heartMesh ? heartMesh.position.clone() : null;
+    if (!hp) return;
+    var neck = jointPos("neck01"), n3 = jointPos("neck03");
+    var root = jointPos("root");
+    function chain(names) {
+      var pts = [];
+      names.forEach(function (n) { var p = jointPos(n); if (p) pts.push(p.clone()); });
+      return pts;
+    }
+    var paths = [];
+    if (neck) paths.push([hp].concat(chain(["spine01", "neck01", "neck03"])));
+    ["L", "R"].forEach(function (s) {
+      var p = chain(["neck01", "clavicle." + s, "shoulder01." + s, "upperarm01." + s, "lowerarm01." + s, "wrist." + s]);
+      if (p.length >= 3) paths.push([hp.clone()].concat(p));
+      var q = chain(["root", "pelvis." + s, "upperleg01." + s, "lowerleg01." + s, "foot." + s]);
+      if (q.length >= 3) paths.push([hp.clone()].concat(q));
+    });
+    var dotMat = new THREE.MeshBasicMaterial({ color: 0xffd6dd, transparent: true, opacity: 0.95,
+      blending: THREE.AdditiveBlending, depthWrite: false });
+    paths.forEach(function (pts) {
+      if (pts.length < 3) return;
+      var curve = new THREE.CatmullRomCurve3(pts);
+      var tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.0072 * sc, 7, false), mat);
+      g.add(tube);
+      vesselMeshes.push(tube);
+      flowCurves.push(curve);
+      var dot = new THREE.Mesh(new THREE.SphereGeometry(0.011 * sc, 8, 8), dotMat);
+      g.add(dot);
+      flowDots.push(dot);
+    });
+    g.visible = layers.vessels;
+  }
+
+  function jointPos(name) {
+    var i = jointIndex[name];
+    return (i == null) ? null : jointNodes[i].position.clone();
+  }
+
+  function buildLayers(js, nodes) {
+    jointList = js || [];
+    jointNodes = nodes || [];
+    jointIndex = {};
+    jointList.forEach(function (j, i) { jointIndex[j.n] = i; });
+    if (!jointList.length || !jointNodes.length) return;
+    buildBones();
+    buildMuscles();
+    buildOrgans();
+    buildVessels();
+    ["skin", "bones", "muscle", "organs", "vessels"].forEach(function (n) { setLayer(n, layers[n]); });
+    layerReadout();
+  }
+
+  /* برای بررسی و اشکال‌زدایی: window.__twinLayers() وضعیت لایه‌ها را برمی‌گرداند. */
+  window.__twinLayers = function () {
+    var out = { joints: jointNodes.length, hr: liveHrValue(), live: layerLive(), layers: {} };
+    ["skin", "bones", "muscle", "organs", "vessels"].forEach(function (n) {
+      out.layers[n] = !!(layers[n] && (!layerGroups[n] || layerGroups[n].visible));
+    });
+    out.counts = {
+      skin: surfaceMeshes.length,
+      bones: layerGroups.bones ? layerGroups.bones.children.length : 0,
+      muscle: layerGroups.muscle ? layerGroups.muscle.children.length : 0,
+      organs: layerGroups.organs ? layerGroups.organs.children.length : 0,
+      vessels: layerGroups.vessels ? layerGroups.vessels.children.length : 0
+    };
+    out.hasHeart = !!heartMesh;
+    out.lungs = lungMeshes.length;
+    return out;
+  };
+
+  ["skin", "bones", "muscle", "organs", "vessels"].forEach(function (n) {
+    var b = document.getElementById("layerBtn_" + n);
+    if (!b) return;
+    b.addEventListener("click", function () { setLayer(n, !layers[n]); });
+  });
+
+  function layersTick(dt) {
+    if (!jointNodes.length) return;
+    var hr = liveHrValue();
+    var bps = hr > 0 ? hr / 60 : 0;
+    pulseT += dt * bps;
+    var beat = hr > 0 ? Math.pow(Math.max(0, Math.sin(pulseT * Math.PI * 2)), 8) : 0;
+    if (heartMesh && layers.organs) {
+      heartMesh.scale.set(1.0 + 0.10 * beat, 1.25 + 0.12 * beat, 0.95 + 0.10 * beat);
+      heartMesh.material.emissiveIntensity = 0.35 + 0.9 * beat;
+    }
+    var rr = hr > 0 ? clamp(12 + (hr - 60) * 0.18, 10, 34) : 14;
+    breathT += dt * rr / 60;
+    var br = 0.5 + 0.5 * Math.sin(breathT * Math.PI * 2);
+    if (lungMeshes.length && layers.organs) {
+      lungMeshes.forEach(function (m) {
+        m.scale.set(0.85 + 0.06 * br, 2.0 + 0.16 * br, 0.8 + 0.06 * br);
+      });
+    }
+    if (brainMesh && layers.organs) {
+      var rd = num(data.readiness, 60) / 100;
+      brainMesh.material.opacity = 0.45 + 0.25 * rd + 0.08 * Math.sin(pulseT * Math.PI * 2);
+    }
+    if (layers.vessels) {
+      var speed = 0.22 + bps * 0.9;
+      flowDots.forEach(function (d, i) {
+        var c = flowCurves[i];
+        if (!c) return;
+        var f = (pulseT * speed + i * 0.17) % 1;
+        d.position.copy(c.getPointAt(f));
+        d.material.opacity = 0.55 + 0.45 * beat;
+      });
+      flowMats.forEach(function (m) { m.opacity = 0.42 + 0.35 * beat; });
+    }
+    if (layers.muscle) {
+      var load = num(data.load, 50) / 100;
+      layerGroups.muscle.scale.setScalar(1 + 0.012 * Math.sin(pulseT * Math.PI * 2) * (0.5 + load));
+    }
+  }
+
   /* ---------- animation ---------- */
   var t = 0;
   var energy = clamp(num(data.readiness, 60) / 70, 0.35, 1.35);
@@ -810,6 +1184,8 @@
       g.userData.ring.scale.setScalar(s);
       g.userData.ring.rotation.z += 0.02;
     });
+
+    if (typeof layersTick === "function") layersTick(dt);
 
     var arr = pgeo.attributes.position.array;
     for (var i = 0; i < pcount; i++) {
@@ -921,6 +1297,11 @@
     }
   };
   window.__twinHr = function (hr, hrv) {
+    liveHr = parseFloat(hr) || 0;
+    liveAt = Date.now();
+    var hv0 = parseFloat(hrv);
+    if (!isNaN(hv0) && hv0 > 0) liveHrv = hv0;
+    if (typeof layerReadout === "function") layerReadout();
     if (hrEl) hrEl.textContent = hr;
     var hud = document.querySelector('[data-hud="live-hr"]');
     if (hud) hud.textContent = hr;

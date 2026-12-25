@@ -64,6 +64,7 @@ def lab(request):
     body = services.body_composition(boxer)
     ctx["body"] = body
     ctx["body_json"] = json.dumps(body["factors"])
+    ctx["body_all_json"] = json.dumps(body)
     ctx["sex_choices"] = BoxerProfile.Sex.choices
     return render(request, "pages/lab.html", ctx)
 
