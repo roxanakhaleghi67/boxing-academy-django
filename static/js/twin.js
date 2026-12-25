@@ -1354,6 +1354,29 @@
     g.visible = layers.organs;
   }
 
+  /* نقطه و مماس روی یک چندضلعی داخلی (برای حرکت ذره‌های خون) */
+  function polyPoint(pts, f) {
+    var n = pts.length - 1;
+    if (n < 1) return pts[0] ? pts[0].clone() : new THREE.Vector3();
+    f = Math.max(0, Math.min(1, f));
+    var x = f * n, i = Math.min(n - 1, Math.floor(x)), t = x - i;
+    return pts[i].clone().lerp(pts[i + 1], t);
+  }
+
+  function polyTangent(pts, f) {
+    var n = pts.length - 1;
+    if (n < 1) return new THREE.Vector3(0, 1, 0);
+    f = Math.max(0, Math.min(1, f));
+    var x = f * n, i = Math.min(n - 1, Math.floor(x));
+    return new THREE.Vector3().subVectors(pts[i + 1], pts[i]).normalize();
+  }
+
+  function vesselBall(p, r, mat) {
+    var m = new THREE.Mesh(new THREE.SphereGeometry(r, 7, 6), mat);
+    m.position.copy(p);
+    return m;
+  }
+
   function buildVessels() {
     var g = layerGroup("vessels");
     var sc = H / 1.78;
@@ -1385,7 +1408,7 @@
       // می‌بریم؛ پس هیچ نقطه‌ای از مسیر بیرون نمی‌ماند (و درون‌یابی centripetal از
       // بیرون‌زدگی بین نقاط جلوگیری می‌کند).
       var pts2 = pts.map(function (p) { return pullInside(p.clone()); });
-      for (var it = 0; it < 6; it++) {
+      for (var it = 0; it < 5; it++) {
         var next = [];
         for (var j = 0; j < pts2.length; j++) {
           next.push(pts2[j]);
@@ -1400,23 +1423,24 @@
         }
         pts2 = next;
       }
-      var curve2 = new THREE.CatmullRomCurve3(pts2, false, "centripetal", 0.5);
       var rMax = 0.006 * sc;
-      var tang = new THREE.Vector3();
       for (var i = 0; i <= 20; i++) {
         var t = i / 20;
-        var p = curve2.getPointAt(t);
-        curve2.getTangentAt(t, tang);
-        var rr = radiusAt(p, tang.normalize(), 12);
+        var p = polyPoint(pts2, t);
+        var rr = radiusAt(p, polyTangent(pts2, t), 12);
         if (isFinite(rr)) rMax = Math.min(rMax, rr - 0.005);
       }
       rMax = Math.max(0.002, Math.min(0.006 * sc, rMax));
-      var tube = new THREE.Mesh(new THREE.TubeGeometry(curve2, Math.min(200, Math.max(64, pts2.length * 2)), rMax, 7, false), mat);
-      g.add(tube);
-      vesselMeshes.push(tube);
-      flowCurves.push(curve2);
-      var dot = new THREE.Mesh(new THREE.SphereGeometry(rMax, 8, 8), dotMat);
-      dot.position.copy(curve2.getPointAt(0));
+      // اسکلت رگ: زنجیرهٔ گلوله‌های اندازه‌گیری‌شده روی همان مسیر داخلی. هر گلوله
+      // جداگانه با اندازهٔ واقعی همان نقطه از بدن محدود می‌شود، پس بیرون نمی‌زند.
+      for (var i2 = 0; i2 < pts2.length; i2 += 2) {
+        var q = pts2[i2].clone();
+        var r = fitBall(q, rMax, 0.0035);
+        if (r > 0.002) g.add(vesselBall(q, r, mat));
+      }
+      flowCurves.push(pts2);
+      var dot = new THREE.Mesh(new THREE.SphereGeometry(rMax * 0.8, 8, 8), dotMat);
+      dot.position.copy(pts2[0]);
       g.add(dot);
       flowDots.push(dot);
     });
@@ -1539,7 +1563,7 @@
         var c = flowCurves[i];
         if (!c) return;
         var f = (pulseT * speed + i * 0.17) % 1;
-        d.position.copy(c.getPointAt(f));
+        d.position.copy(polyPoint(c, f));
         d.material.opacity = 0.55 + 0.45 * beat;
       });
       flowMats.forEach(function (m) { m.opacity = 0.42 + 0.35 * beat; });
