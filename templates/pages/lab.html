@@ -228,13 +228,15 @@
         <button class="btn btn--gold btn--sm" type="button" id="hcPermBtn">اجازهٔ دسترسی به Health Connect</button>
         <button class="btn btn--primary btn--sm" type="button" id="hcSyncBtn">خواندن داده از Health Connect</button>
         <button class="btn btn--line btn--sm" type="button" id="hcDiagBtn">گزارش وضعیت گوشی</button>
+        <button class="btn btn--line btn--sm" type="button" id="hcSettingsBtn">باز کردن تنظیمات Health Connect</button>
         <div class="muted small" id="hcStatus" style="margin-top:6px">در مرورگر کار نمی‌کند؛ فقط در اپ اندروید نسخهٔ ۱٫۴ به بالا.</div>
 
         <hr>
         <p class="muted small"><b>پل سلامت (خودکار، داخل اپ):</b> با یک دکمه روشن می‌شود و تا وقتی روشن است، هر ۵ دقیقه خودش دادهٔ تازه را از Health Connect می‌خواند و به دوقلوی دیجیتال می‌فرستد، حتی وقتی اپ بسته است (با یک اعلان دائمی در نوار گوشی). اگر اپ را ببندی و دوباره باز کنی، خودش از سر می‌گیرد. برای ضربان لحظه‌به‌لحظه همان دکمهٔ بلوتوث بالاست؛ Health Connect داده را با تأخیر چند دقیقه‌ای به‌روز می‌کند.</p>
         <button class="btn btn--primary btn--sm" type="button" id="hcBridgeBtn">روشن کردن پل سلامت</button>
         <button class="btn btn--line btn--sm" type="button" id="hcBridgeStopBtn">خاموش کردن پل سلامت</button>
-        <div class="muted small" id="hcBridgeStatus" style="margin-top:6px">در مرورگر کار نمی‌کند؛ فقط در اپ اندروید نسخهٔ ۱٫۸ به بالا.</div>
+        <div class="muted small" id="hcBridgeStatus" style="margin-top:6px">در مرورگر کار نمی‌کند؛ فقط در اپ اندروید نسخهٔ ۱٫۹ به بالا.</div>
+        <p class="muted small" style="margin-top:6px">اگر دکمهٔ اجازه پیام «اجازه داده نشد» داد، دکمهٔ «باز کردن تنظیمات Health Connect» را بزن و در «دسترسی برنامه‌ها» برای kh boxing همه را روشن کن.</p>
         <p class="muted small" style="margin-top:6px">روی شیائومی/هوآوی اگر اپ وسط کار بسته شود: تنظیمات → اپ‌ها → kh boxing → «شروع خودکار» (Autostart) را روشن کن و ذخیرهٔ باتری را روی «بدون محدودیت» بگذار.</p>
 
         <details style="margin-top:10px">
@@ -405,5 +407,5 @@
 <script src="{% static 'vendor/three137.min.js' %}"></script>
 <script src="{% static 'vendor/GLTFLoader.js' %}"></script>
 <script src="{% static 'vendor/human-data.js' %}"></script>
-<script src="{% static 'js/twin.js' %}?v=41"></script>
+<script src="{% static 'js/twin.js' %}?v=42"></script>
 {% endblock %}

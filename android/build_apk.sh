@@ -8,8 +8,8 @@ set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SDK="${ANDROID_SDK:-/opt/android-sdk}"
 OUT="${OUT_DIR:-$HERE/build}"
-VCODE="${VERSION_CODE:-9}"
-VNAME="${VERSION_NAME:-1.8}"
+VCODE="${VERSION_CODE:-10}"
+VNAME="${VERSION_NAME:-1.9}"
 MINSDK="${MIN_SDK:-26}"
 
 BT="$(dirname "$(ls "$SDK"/*/aapt2 2>/dev/null | head -1)")"

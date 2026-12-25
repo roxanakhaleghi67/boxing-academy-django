@@ -211,16 +211,36 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == HC_REQ) {
-            int n = 0;
+            int parsed = 0;
             try {
-                n = HealthSync.INSTANCE.parsePermissionResult(resultCode, data).size();
+                parsed = HealthSync.INSTANCE.parsePermissionResult(resultCode, data).size();
             } catch (Throwable ignored) {
             }
-            if (n > 0) {
-                healthEvent("granted", "دسترسی داده شد (" + n + " مورد). حالا دکمهٔ «خواندن داده از Health Connect» را بزن.");
-            } else {
-                healthEvent("denied", "دسترسی Health Connect داده نشد.");
-            }
+            final int parsedN = parsed;
+            // نتیجهٔ صفحهٔ اجازه گاهی خالی برمی‌گردد؛ پس از خود Health Connect می‌پرسیم
+            // که واقعاً چند مورد از ۸ مورد ثبت شده است.
+            new Thread(new Runnable() {
+                public void run() {
+                    int granted = parsedN;
+                    if (granted == 0) {
+                        try {
+                            granted = HealthSync.INSTANCE.grantedPermissions(MainActivity.this).size();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    if (granted > 0) {
+                        healthEvent("granted", "دسترسی داده شد (" + granted + " مورد از ۸). حالا دکمهٔ «روشن کردن پل سلامت» را بزن.");
+                    } else {
+                        String miss = "";
+                        try {
+                            miss = HealthSync.INSTANCE.missingPermissions(MainActivity.this).toString();
+                        } catch (Throwable ignored) {
+                        }
+                        healthEvent("denied", "Health Connect اجازهٔ این اپ را ثبت نکرد" + (miss.isEmpty() ? "" : " (نداده: " + miss + ")") +
+                                ". دکمهٔ «باز کردن تنظیمات Health Connect» را بزن و در «دسترسی برنامهها» برای kh boxing همه را روشن کن.");
+                    }
+                }
+            }).start();
             return;
         }
         if (requestCode == INSTALL_REQ) {
@@ -400,6 +420,58 @@ public class MainActivity extends Activity {
                     healthEvent("done", "پل سلامت خاموش شد.");
                 }
             });
+        }
+
+        /** باز کردن صفحهٔ Health Connect تا کاربر خودش اجازهٔ برنامه را روشن کند. */
+        @JavascriptInterface
+        public void openHealthConnectSettings() {
+            main.post(new Runnable() {
+                public void run() {
+                    openHcSettings0();
+                }
+            });
+        }
+
+        /** فهرست اجازه‌هایی که هنوز داده نشده‌اند. */
+        @JavascriptInterface
+        public String healthConnectMissing() {
+            try {
+                return HealthSync.INSTANCE.missingPermissions(MainActivity.this).toString();
+            } catch (Throwable e) {
+                return "";
+            }
+        }
+    }
+
+    /** باز کردن Health Connect: اول صفحهٔ مدیریت داده، بعد تنظیمات خود اپ. */
+    private void openHcSettings0() {
+        try {
+            Intent i = HealthSync.INSTANCE.manageIntent(this);
+            if (i != null) {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                healthEvent("working", "صفحهٔ Health Connect باز شد. «دسترسی برنامهها» → kh boxing → همه را روشن کن.");
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Intent i = new Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS");
+            i.setPackage("com.google.android.apps.healthdata");
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            healthEvent("working", "صفحهٔ Health Connect باز شد. «دسترسی برنامهها» → kh boxing → همه را روشن کن.");
+            return;
+        } catch (Throwable ignored) {
+        }
+        try {
+            Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            i.setData(Uri.parse("package:com.google.android.apps.healthdata"));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            healthEvent("working", "تنظیمات اپ Health Connect باز شد؛ از آنجا اجازه‌ها را بررسی کن.");
+        } catch (Throwable e) {
+            healthEvent("error", "باز کردن تنظیمات Health Connect نشد: " + e.getMessage());
         }
     }
 

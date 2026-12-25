@@ -1811,6 +1811,7 @@
   var bridgeBtn = document.getElementById("hcBridgeBtn");
   var bridgeStopBtn = document.getElementById("hcBridgeStopBtn");
   var bridgeStatusEl = document.getElementById("hcBridgeStatus");
+  var settingsBtn = document.getElementById("hcSettingsBtn");
 
   function setBridge(text, running) {
     if (bridgeStatusEl) bridgeStatusEl.textContent = text;
@@ -1834,6 +1835,7 @@
     setStatus("خواندن مستقیم Health Connect فقط در اپ اندروید نسخهٔ ۱٫۴ به بالا کار می‌کند. در مرورگر از همان راه فایل خروجی استفاده کن.");
     if (bridgeBtn) bridgeBtn.disabled = true;
     if (bridgeStopBtn) bridgeStopBtn.disabled = true;
+    if (settingsBtn) settingsBtn.disabled = true;
     if (bridgeStatusEl) bridgeStatusEl.textContent = "پل سلامت فقط داخل اپ اندروید نسخهٔ ۱٫۸ به بالا کار می‌کند.";
     return;
   }
@@ -1844,8 +1846,7 @@
   function showDiag() {
     try { setStatus(app.healthConnectDiag()); } catch (e) {}
   }
-  var diagBtn = document.getElementById("hcDiagBtn");
-  if (diagBtn) {
+  var diagBtn = document.getElementById("hcDiagBtn");  if (diagBtn) {
     diagBtn.addEventListener("click", function () {
       var txt = "";
       try { txt = app.healthConnectDiag(); } catch (e) { txt = "گزارش گرفته نشد."; }
@@ -1856,6 +1857,26 @@
       }
     });
   }
+  /* باز کردن خودِ Health Connect تا کاربر بتواند اجازهٔ برنامه را روشن کند */
+  if (settingsBtn && typeof app.openHealthConnectSettings === "function") {
+    settingsBtn.addEventListener("click", function () {
+      setStatus("صفحهٔ Health Connect باز می‌شود…");
+      try { app.openHealthConnectSettings(); } catch (e) { setStatus("باز کردن تنظیمات نشد."); return; }
+      setTimeout(function () {
+        var g = 0;
+        try { g = app.healthConnectGranted(); } catch (e) { g = 0; }
+        if (g > 0) {
+          setStatus("دسترسی داده شد (" + g + " مورد از ۸). حالا «روشن کردن پل سلامت» را بزن.");
+        } else {
+          var miss = "";
+          try { miss = app.healthConnectMissing ? app.healthConnectMissing() : ""; } catch (e) { miss = ""; }
+          setStatus("هنوز اجازه‌ای ثبت نشده" + (miss && miss !== "[]" ? " (نداده: " + miss + ")" : "") +
+            ". در Health Connect → «دسترسی برنامه‌ها» → kh boxing همه را روشن کن و برگرد.");
+        }
+      }, 9000);
+    });
+  }
+
   syncBtn.addEventListener("click", function () {
     var st = 3;
     try { st = app.healthConnectStatus(); } catch (e) { st = 1; }

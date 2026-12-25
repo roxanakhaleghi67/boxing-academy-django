@@ -87,11 +87,31 @@ object HealthSync {
             -1
         }
         sb.append(" · دسترسی‌های داده‌شده: ").append(granted).append(" از ").append(readPermissions().size)
+        if (granted in 0 until readPermissions().size) {
+            sb.append(" · نداده: ").append(missingPermissions(ctx).joinToString("، "))
+        }
         return sb.toString()
     }
 
     fun permissionContract(): ActivityResultContract<Set<String>, Set<String>> =
         PermissionController.createRequestPermissionResultContract()
+
+    /** فهرست کوتاه اجازه‌هایی که هنوز داده نشده‌اند (برای راهنمایی دقیق کاربر). */
+    fun missingPermissions(ctx: Context): List<String> {
+        val ok = try {
+            grantedPermissions(ctx)
+        } catch (e: Throwable) {
+            emptySet()
+        }
+        return readPermissions().filter { it !in ok }.map { it.replace("android.permission.health.", "") }
+    }
+
+    /** صفحهٔ مدیریت دادهٔ Health Connect؛ همان‌جا می‌شود اجازهٔ برنامه‌ها را روشن کرد. */
+    fun manageIntent(ctx: Context): Intent? = try {
+        HealthConnectClient.getHealthConnectManageDataIntent(ctx)
+    } catch (e: Throwable) {
+        null
+    }
 
     fun permissionIntent(ctx: Context): Intent = permissionContract().createIntent(ctx, readPermissions())
 
