@@ -33,8 +33,16 @@ Everything is built to run on your own server, with no paid third-party service.
   **documents** and a feedback section.
 - **3D digital twin.** A live model of each athlete with what-if scenarios and critical-state alerts.
 - **AI assistant.** A floating chat, plus Telegram and WhatsApp channels.
-- **Android app and PWA.** A native WebView app with a Bluetooth heart-rate bridge, and an
-  installable PWA for the browser.
+- **Evidence and transparency.** A record table built only from sourced studies (with source and date),
+  and a public sources page. Automatic SEO, `robots.txt`, `sitemap.xml` and JSON-LD.
+- **Technique library and on-phone comparison.** A library of boxing techniques with a video comparison
+  that runs on the athlete's own phone (MediaPipe), plus a coach-knowledge-aware assistant.
+- **Trends and progress.** Progress charts over time for each metric.
+- **Roles, notifications and comments.** Admin, head coach, coach and manager roles, with comments,
+  mentions and notifications.
+- **System intro.** A public page that introduces the whole system for federations and visitors.
+- **Android app and PWA.** A native WebView app with a Bluetooth heart-rate bridge and an **in-app
+  update button**, plus an installable PWA for the browser.
 
 ## Screenshots
 
