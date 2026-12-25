@@ -412,6 +412,7 @@
     }
     surfaceMeshes = []; jointMeshes = []; mixer = null; hasHuman = false;
     layerGroups = {}; jointNodes = []; jointList = []; jointIndex = {};
+    skinGrid = null; gridStamp = 0;
     heartMesh = null; lungMeshes = []; brainMesh = null;
     vesselMeshes = []; flowDots = []; flowCurves = []; flowMats = [];
     while (injuryGroup.children.length) injuryGroup.remove(injuryGroup.children[0]);
@@ -920,105 +921,380 @@
     return 0.010;
   }
 
+  /* ---------- اندازه‌گیری از خودِ مش پوست ----------
+     لایه‌های داخلی باید داخل پوست بمانند و با آن هم‌راستا باشند. برای همین از
+     مثلث‌های خودِ مش پوست یک گرید فضایی می‌سازیم و با پرتاب پرتو، فاصله تا سطح
+     و «داخل/بیرون» را حساب می‌کنیم. هیچ عددی از خودمان درنمی‌آوریم: شعاع هر
+     استخوان، عضله، عروق و عضو به اندازهٔ واقعی همان نقطه از بدن محدود می‌شود. */
+  var skinGrid = null, gridStamp = 0;
+
+  function buildSkinGrid() {
+    var tris = [], meshes = [];
+    surfaceMeshes.forEach(function (m) {
+      var g = m.geometry;
+      if (!g || !g.attributes || !g.attributes.position) return;
+      var cnt = g.index ? g.index.count : g.attributes.position.count;
+      if (cnt < 2400) return;              // کارت‌های ریز (مو، مژه) را رد می‌کنیم تا تقارن پرتو خراب نشود
+      meshes.push(m);
+    });
+    if (!meshes.length) meshes = surfaceMeshes.slice();
+    meshes.forEach(function (m) {
+      var g = m.geometry, pos = g.attributes.position, idx = g.index, mat = m.matrixWorld;
+      var n = idx ? idx.count : pos.count;
+      var a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      for (var i = 0; i + 2 < n; i += 3) {
+        var ia = idx ? idx.getX(i) : i, ib = idx ? idx.getX(i + 1) : i + 1, ic = idx ? idx.getX(i + 2) : i + 2;
+        a.fromBufferAttribute(pos, ia).applyMatrix4(mat);
+        b.fromBufferAttribute(pos, ib).applyMatrix4(mat);
+        c.fromBufferAttribute(pos, ic).applyMatrix4(mat);
+        tris.push([a.clone(), b.clone(), c.clone()]);
+      }
+    });
+    if (tris.length < 8) return null;
+    var box = new THREE.Box3();
+    tris.forEach(function (t) { box.expandByPoint(t[0]); box.expandByPoint(t[1]); box.expandByPoint(t[2]); });
+    var cell = 0.04;
+    var nx = Math.max(1, Math.ceil((box.max.x - box.min.x) / cell) + 1);
+    var ny = Math.max(1, Math.ceil((box.max.y - box.min.y) / cell) + 1);
+    var nz = Math.max(1, Math.ceil((box.max.z - box.min.z) / cell) + 1);
+    var cells = new Array(nx * ny * nz);
+    function ci(v, m) { v = Math.floor(v); return v < 0 ? 0 : (v >= m ? m - 1 : v); }
+    tris.forEach(function (t, ti) {
+      var i0 = ci((Math.min(t[0].x, t[1].x, t[2].x) - box.min.x) / cell, nx);
+      var i1 = ci((Math.max(t[0].x, t[1].x, t[2].x) - box.min.x) / cell, nx);
+      var j0 = ci((Math.min(t[0].y, t[1].y, t[2].y) - box.min.y) / cell, ny);
+      var j1 = ci((Math.max(t[0].y, t[1].y, t[2].y) - box.min.y) / cell, ny);
+      var k0 = ci((Math.min(t[0].z, t[1].z, t[2].z) - box.min.z) / cell, nz);
+      var k1 = ci((Math.max(t[0].z, t[1].z, t[2].z) - box.min.z) / cell, nz);
+      for (var ix = i0; ix <= i1; ix++) for (var iy = j0; iy <= j1; iy++) for (var iz = k0; iz <= k1; iz++) {
+        var key = (iz * ny + iy) * nx + ix;
+        (cells[key] || (cells[key] = [])).push(ti);
+      }
+    });
+    skinGrid = { tris: tris, cells: cells, box: box, cell: cell, nx: nx, ny: ny, nz: nz, seen: new Int32Array(tris.length) };
+    return skinGrid;
+  }
+
+  function triHit(o, d, t) {
+    var a = t[0], b = t[1], c = t[2];
+    var e1x = b.x - a.x, e1y = b.y - a.y, e1z = b.z - a.z;
+    var e2x = c.x - a.x, e2y = c.y - a.y, e2z = c.z - a.z;
+    var hx = d.y * e2z - d.z * e2y, hy = d.z * e2x - d.x * e2z, hz = d.x * e2y - d.y * e2x;
+    var det = e1x * hx + e1y * hy + e1z * hz;
+    if (det > -1e-10 && det < 1e-10) return null;
+    var inv = 1 / det;
+    var sx = o.x - a.x, sy = o.y - a.y, sz = o.z - a.z;
+    var u = (sx * hx + sy * hy + sz * hz) * inv;
+    if (u < 0 || u > 1) return null;
+    var qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+    var v = (d.x * qx + d.y * qy + d.z * qz) * inv;
+    if (v < 0 || u + v > 1) return null;
+    var tt = (e2x * qx + e2y * qy + e2z * qz) * inv;
+    return tt > 1e-6 ? tt : null;
+  }
+
+  /* همهٔ برخوردهای یک پرتو با پوست، مرتب از نزدیک به دور (بدون حذف پشت‌رو) */
+  function gridHits(o, d, maxT) {
+    var g = skinGrid;
+    if (!g) return [];
+    var hits = [], seen = g.seen, stamp = ++gridStamp;
+    var far = maxT || 2.4, step = g.cell * 0.4;
+    for (var s = 0; s <= far; s += step) {
+      var ix = Math.floor((o.x + d.x * s - g.box.min.x) / g.cell);
+      var iy = Math.floor((o.y + d.y * s - g.box.min.y) / g.cell);
+      var iz = Math.floor((o.z + d.z * s - g.box.min.z) / g.cell);
+      if (ix < 0 || iy < 0 || iz < 0 || ix >= g.nx || iy >= g.ny || iz >= g.nz) continue;
+      var list = g.cells[(iz * g.ny + iy) * g.nx + ix];
+      if (!list) continue;
+      for (var j = 0; j < list.length; j++) {
+        var ti = list[j];
+        if (seen[ti] === stamp) continue;
+        seen[ti] = stamp;
+        var h = triHit(o, d, g.tris[ti]);
+        if (h != null && h <= far) hits.push(h);
+      }
+    }
+    hits.sort(function (a, b) { return a - b; });
+    return hits;
+  }
+
+  var PARITY_D = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0.31, 0.83, 0.46), new THREE.Vector3(-0.47, 0.62, 0.63)];
+  var BALL_D = (function () {
+    var out = [];
+    [1, -1].forEach(function (x) { [1, -1].forEach(function (y) { [1, -1].forEach(function (z) {
+      out.push(new THREE.Vector3(x, y, z).normalize());
+    }); }); });
+    out.push(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1));
+    return out;
+  })();
+
+  function insideBody(p) {
+    if (!skinGrid) return true;
+    var odd = 0;
+    for (var i = 0; i < PARITY_D.length; i++) {
+      if (gridHits(p, PARITY_D[i], 3).length % 2 === 1) odd++;
+    }
+    return odd >= 2;
+  }
+
+  function surfaceDist(p, d, far) {
+    if (!skinGrid) return null;
+    var h = gridHits(p, d, far || 1.0);
+    return h.length ? h[0] : null;
+  }
+
+  function bodyCenter() {
+    var r = jointPos("root");
+    if (r) return r;
+    return skinGrid ? skinGrid.box.getCenter(new THREE.Vector3()) : new THREE.Vector3(0, 1, 0);
+  }
+
+  function pullInside(p) {
+    if (!skinGrid || insideBody(p)) return p;
+    var c = bodyCenter();
+    for (var i = 0; i < 30 && !insideBody(p); i++) p.lerp(c, 0.1);
+    return p;
+  }
+
+  function perpBasis(axis) {
+    var ref = Math.abs(axis.x) < 0.85 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+    var u = new THREE.Vector3().crossVectors(axis, ref).normalize();
+    var v = new THREE.Vector3().crossVectors(axis, u).normalize();
+    return [u, v];
+  }
+
+  /* کوتاه‌ترین فاصلهٔ مرکز تا سطح، در صفحهٔ عمود بر محور */
+  function radiusAt(p, axis, rays) {
+    var b = perpBasis(axis), best = Infinity, n = rays || 10;
+    for (var i = 0; i < n; i++) {
+      var a = (i / n) * Math.PI * 2;
+      var d = b[0].clone().multiplyScalar(Math.cos(a)).addScaledVector(b[1], Math.sin(a));
+      var h = surfaceDist(p, d, 0.9);
+      if (h != null && h < best) best = h;
+    }
+    return best;
+  }
+
+  function fitBall(p, r, margin) {
+    if (!skinGrid) return r;
+    pullInside(p);
+    var best = Infinity;
+    BALL_D.forEach(function (d) { var h = surfaceDist(p, d, 0.9); if (h != null && h < best) best = h; });
+    if (!isFinite(best)) return r * 0.5;
+    return Math.max(0.0015, Math.min(r, best - (margin == null ? 0.004 : margin)));
+  }
+
+  function fitSeg(a, b, r, margin) {
+    if (!skinGrid) return r;
+    var dir = new THREE.Vector3().subVectors(b, a), len = dir.length();
+    if (len < 1e-5) return fitBall(a.clone(), r, margin);
+    dir.normalize();
+    var best = Infinity, N = 6;
+    for (var i = 0; i <= N; i++) {
+      var p = a.clone().addScaledVector(dir, len * i / N);
+      pullInside(p);
+      var rr = radiusAt(p, dir, 10);
+      if (rr < best) best = rr;
+    }
+    if (!isFinite(best)) return r * 0.5;
+    return Math.max(0.0015, Math.min(r, best - (margin == null ? 0.004 : margin)));
+  }
+
+  /* برجستگی عضله: رشته‌ای از گلوله‌ها که شعاع هر کدام با اندازهٔ واقعی همان
+     مقطع از بدن محدود می‌شود، پس هیچ‌وقت از پوست بیرون نمی‌زند. */
+  function bulge(g, a, b, rNom, mat, taper) {
+    var dir = new THREE.Vector3().subVectors(b, a), len = dir.length();
+    if (len < 1e-4) return;
+    dir.normalize();
+    var N = 9;
+    for (var i = 0; i <= N; i++) {
+      var t = i / N;
+      var p = a.clone().addScaledVector(dir, len * t);
+      pullInside(p);
+      var meas = radiusAt(p, dir, 12);
+      var r = Math.min(rNom, isFinite(meas) ? meas - 0.004 : rNom * 0.6);
+      if (r <= 0.0025) continue;
+      var tf = taper ? (0.7 + 0.3 * Math.sin(Math.PI * t)) : 1;
+      g.add(layerBall(p, r * tf, mat));
+    }
+  }
+
   function buildBones() {
     var g = layerGroup("bones");
     var sc = H / 1.78;
     var mat = new THREE.MeshStandardMaterial({ color: 0xf1e9d2, roughness: 0.52, metalness: 0.06 });
     jointList.forEach(function (j, i) {
       if (j.p >= 0 && j.p < jointNodes.length) {
-        var r = boneRadius(j.n) * sc;
-        var m = layerSeg(jointNodes[j.p].position, jointNodes[i].position, r, r * 0.9, mat);
+        var a = pullInside(jointNodes[j.p].position.clone());
+        var b = pullInside(jointNodes[i].position.clone());
+        var r = fitSeg(a, b, boneRadius(j.n) * sc, 0.003);
+        var m = layerSeg(a, b, r, r * 0.9, mat);
         if (m) { m.name = "bone_" + j.n; g.add(m); }
       }
     });
     jointList.forEach(function (j, i) {
-      var r = boneRadius(j.n) * sc * 1.3;
-      var s = layerBall(jointNodes[i].position, r, mat);
-      g.add(s);
+      var p = pullInside(jointNodes[i].position.clone());
+      var r = fitBall(p, boneRadius(j.n) * sc * 1.3, 0.003);
+      if (r > 0.002) g.add(layerBall(p, r, mat));
     });
-    // قفسهٔ سینه: حلقه‌های بیضی بین مهره‌های سینه‌ای تا استخوان ترقوه
+    // قفسهٔ سینه: حلقه‌های بیضی، هر کدام به فضای واقعی داخل سینه محدود می‌شود
     var p01 = jointPos("spine01"), p04 = jointPos("spine04");
     var cl = jointPos("clavicle.L"), cr = jointPos("clavicle.R");
     if (p01 && p04 && cl && cr) {
       var halfW = Math.abs(cl.x - cr.x) / 2 * 1.22;
       var depth = halfW * 0.7;
       var cx = (cl.x + cr.x) / 2, cz = (cl.z + cr.z) / 2;
+      var ex = new THREE.Vector3(1, 0, 0), ez = new THREE.Vector3(0, 0, 1);
       for (var i = 0; i < 6; i++) {
         var f = i / 5;
         var y = p04.y + (p01.y - p04.y) * f;
         var k = 0.72 + 0.36 * Math.sin(Math.PI * (0.22 + 0.62 * f));
-        var w = halfW * k;
-        var d = depth * k;
+        var w = halfW * k, d = depth * k;
+        var c = new THREE.Vector3(cx, y, cz);
+        pullInside(c);
+        var xr = surfaceDist(c, ex, 0.9), xl = surfaceDist(c, ex.clone().negate(), 0.9);
+        var zf = surfaceDist(c, ez, 0.9), zb = surfaceDist(c, ez.clone().negate(), 0.9);
+        var wMax = Math.min(xr == null ? w : xr, xl == null ? w : xl) - 0.007;
+        var dMax = Math.min(zf == null ? d : zf, zb == null ? d : zb) - 0.007;
+        w = Math.max(0.02, Math.min(w, wMax));
+        d = Math.max(0.015, Math.min(d, dMax));
         var ring = new THREE.Mesh(new THREE.TorusGeometry(w, 0.0052 * sc, 6, 28), mat);
         ring.rotation.x = Math.PI / 2;
         ring.scale.set(1, 1, d / w);
-        ring.position.set(cx, y, cz);
+        ring.position.copy(c);
         g.add(ring);
       }
     }
     // جمجمه و لگن
     var head = jointPos("head");
     if (head) {
-      var skull = layerBall(head.clone().add(new THREE.Vector3(0, 0.012 * sc, 0)), 0.078 * sc, mat, 1.14, 1.06);
-      g.add(skull);
+      var hp = pullInside(head.clone().add(new THREE.Vector3(0, 0.012 * sc, 0)));
+      var hr = fitBall(hp, 0.078 * sc, 0.006);
+      if (hr > 0.004) g.add(layerBall(hp, hr, mat, 1.14, 1.06));
     }
     var pl = jointPos("pelvis.L"), pr = jointPos("pelvis.R"), root = jointPos("root");
     if (pl && pr && root) {
-      var wingL = layerBall(pl.clone().add(new THREE.Vector3(0.012 * sc, 0.004 * sc, 0)), 0.048 * sc, mat, 0.85, 0.62);
-      var wingR = layerBall(pr.clone().add(new THREE.Vector3(-0.012 * sc, 0.004 * sc, 0)), 0.048 * sc, mat, 0.85, 0.62);
-      g.add(wingL); g.add(wingR);
-      var sacrum = layerSeg(root.clone().add(new THREE.Vector3(0, -0.02 * sc, 0)), pl.clone(), 0.014 * sc, 0.010 * sc, mat);
-      var sacrum2 = layerSeg(root.clone().add(new THREE.Vector3(0, -0.02 * sc, 0)), pr.clone(), 0.014 * sc, 0.010 * sc, mat);
+      var wl = pullInside(pl.clone().add(new THREE.Vector3(0.012 * sc, 0.004 * sc, 0)));
+      var wr = pullInside(pr.clone().add(new THREE.Vector3(-0.012 * sc, 0.004 * sc, 0)));
+      var rl = fitBall(wl, 0.048 * sc, 0.005), rr = fitBall(wr, 0.048 * sc, 0.005);
+      if (rl > 0.004) g.add(layerBall(wl, rl, mat, 0.85, 0.62));
+      if (rr > 0.004) g.add(layerBall(wr, rr, mat, 0.85, 0.62));
+      var rb = pullInside(root.clone().add(new THREE.Vector3(0, -0.02 * sc, 0)));
+      var sacrum = layerSeg(rb, pullInside(pl.clone()), fitSeg(rb, pl, 0.014 * sc, 0.003), 0.010 * sc, mat);
+      var sacrum2 = layerSeg(rb, pullInside(pr.clone()), fitSeg(rb, pr, 0.014 * sc, 0.003), 0.010 * sc, mat);
       if (sacrum) g.add(sacrum);
       if (sacrum2) g.add(sacrum2);
     }
     g.visible = layers.bones;
   }
 
+  /* پوستهٔ عضلانی: سطح خودِ مش پوست که به سمت داخل فشرده می‌شود، پس صد‌درصد
+     هم‌راستا با پوست است. ضخامت هر ناحیه از موقعیت همان رأس روی مدل می‌آید. */
+  function muscleShell(mat, depth) {
+    var src = null, best = 0;
+    surfaceMeshes.forEach(function (m) {
+      var c = m.geometry && m.geometry.attributes.position ? m.geometry.attributes.position.count : 0;
+      if (c > best) { best = c; src = m; }
+    });
+    if (!src) return null;
+    var geo = src.geometry, pos = geo.attributes.position, nor = geo.attributes.normal;
+    if (!pos || !nor) return null;
+    var sh = jointPos("shoulder01.L") || jointPos("clavicle.L") || jointPos("spine04");
+    var pel = jointPos("pelvis.L") || jointPos("root");
+    var kn = jointPos("lowerleg01.L");
+    var shY = sh ? sh.y : 1.45, pelY = pel ? pel.y : 0.95, knY = kn ? kn.y : 0.5;
+    function regionDepth(v) {
+      if (v.y > shY + 0.02) return 0.5;
+      if (v.y > pelY) return Math.abs(v.x) > 0.17 ? 1.0 : 1.5;
+      if (v.y > knY) return 1.15;
+      return 0.95;
+    }
+    var nmat = new THREE.Matrix3().getNormalMatrix(src.matrixWorld);
+    var out = new Float32Array(pos.count * 3);
+    var v = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3();
+    var down = new THREE.Vector3();
+    for (var i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(src.matrixWorld);
+      n.fromBufferAttribute(nor, i).applyMatrix3(nmat).normalize();
+      var d = depth * regionDepth(v);
+      down.copy(n).negate();
+      var dn = surfaceDist(v, down, 0.7);
+      var suspect = (dn == null) || (dn < d * 4);
+      if (suspect) {
+        if (dn != null) d = Math.min(d, dn * 0.85);
+        q.copy(v).addScaledVector(n, -d);
+        if (!insideBody(q)) {
+          d *= 0.3;
+          q.copy(v).addScaledVector(n, -d);
+          if (!insideBody(q)) q.copy(v);
+        }
+      } else {
+        q.copy(v).addScaledVector(n, -d);
+      }
+      out[i * 3] = q.x; out[i * 3 + 1] = q.y; out[i * 3 + 2] = q.z;
+    }
+    var g2 = new THREE.BufferGeometry();
+    g2.setAttribute("position", new THREE.BufferAttribute(out, 3));
+    if (geo.index) g2.setIndex(geo.index.clone());
+    g2.computeVertexNormals();
+    var shell = new THREE.Mesh(g2, mat);
+    shell.name = "muscle_shell";
+    return shell;
+  }
+
   function buildMuscles() {
     var g = layerGroup("muscle");
     var sc = H / 1.78;
     var f = (data.body && data.body.factors) || {};
-    var armF = f.arm || 1, legF = f.leg || 1;
+    var armF = clamp(num(f.arm, 1), 0.85, 1.45), legF = clamp(num(f.leg, 1), 0.85, 1.45);
     var ffmi = num(data.body && data.body.ffmi, 20);
     var deep = clamp((ffmi - 18) / 8, 0, 1);
     var col = new THREE.Color(0xe08a90).lerp(new THREE.Color(0xa8243a), deep);
     var mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.62, metalness: 0.02,
-      transparent: true, opacity: 0.88 });
+      transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+    var shell = muscleShell(mat, 0.018 * sc);
+    if (shell) g.add(shell);
     var groups = [
-      ["upperarm01.L", "lowerarm01.L", 0.043 * armF, "بازو"],
-      ["upperarm01.R", "lowerarm01.R", 0.043 * armF, "بازو"],
-      ["lowerarm01.L", "wrist.L", 0.034 * armF, "ساعد"],
-      ["lowerarm01.R", "wrist.R", 0.034 * armF, "ساعد"],
-      ["upperleg01.L", "lowerleg01.L", 0.075 * legF, "ران"],
-      ["upperleg01.R", "lowerleg01.R", 0.075 * legF, "ران"],
-      ["lowerleg01.L", "foot.L", 0.050 * legF, "ساق"],
-      ["lowerleg01.R", "foot.R", 0.050 * legF, "ساق"],
-      ["neck01", "neck03", 0.034, "گردن"]
+      ["upperarm01.L", "lowerarm01.L", 0.043 * armF],
+      ["upperarm01.R", "lowerarm01.R", 0.043 * armF],
+      ["lowerarm01.L", "wrist.L", 0.034 * armF],
+      ["lowerarm01.R", "wrist.R", 0.034 * armF],
+      ["upperleg01.L", "lowerleg01.L", 0.075 * legF],
+      ["upperleg01.R", "lowerleg01.R", 0.075 * legF],
+      ["lowerleg01.L", "foot.L", 0.050 * legF],
+      ["lowerleg01.R", "foot.R", 0.050 * legF],
+      ["neck01", "neck03", 0.034]
     ];
     groups.forEach(function (it) {
       var a = jointPos(it[0]), b = jointPos(it[1]);
       if (!a || !b) return;
-      var r = it[2] * sc;
-      var m = layerSeg(a, b, r * 0.92, r, mat);
-      if (m) g.add(m);
-      g.add(layerBall(a, r, mat));
-      g.add(layerBall(b, r * 0.86, mat));
+      bulge(g, pullInside(a), pullInside(b), it[2] * sc, mat, true);
     });
     // سرشانه، سینه، پشت، شکم، باسن
     ["shoulder01.L", "shoulder01.R"].forEach(function (n) {
       var p = jointPos(n);
-      if (p) g.add(layerBall(p, 0.046 * sc * armF, mat, 0.9, 0.95));
+      if (!p) return;
+      var q = pullInside(p.clone());
+      var r = fitBall(q, 0.046 * sc * armF, 0.005);
+      if (r > 0.003) g.add(layerBall(q, r, mat, 0.9, 0.95));
     });
     var p01 = jointPos("spine01"), p03 = jointPos("spine03"), p05 = jointPos("spine05");
     if (p01 && p03) {
-      var mid = p01.clone().add(p03).multiplyScalar(0.5);
-      var chest = layerBall(mid.clone().add(new THREE.Vector3(0, 0, 0.012 * sc)), 0.10 * sc, mat, 1.15, 0.72);
-      g.add(chest);
+      var mid = pullInside(p01.clone().add(p03).multiplyScalar(0.5));
+      var cr = fitBall(mid, 0.10 * sc, 0.008);
+      if (cr > 0.004) g.add(layerBall(mid, cr, mat, 1.15, 0.72));
     }
-    if (p05) g.add(layerBall(p05.clone().add(new THREE.Vector3(0, -0.01 * sc, 0.008 * sc)), 0.085 * sc, mat, 1.0, 0.72));
+    if (p05) {
+      var q5 = pullInside(p05.clone().add(new THREE.Vector3(0, -0.01 * sc, 0)));
+      var r5 = fitBall(q5, 0.085 * sc, 0.008);
+      if (r5 > 0.004) g.add(layerBall(q5, r5, mat, 1.0, 0.72));
+    }
     var root = jointPos("root");
-    if (root) g.add(layerBall(root.clone().add(new THREE.Vector3(0, -0.03 * sc, -0.022 * sc)), 0.078 * sc, mat, 0.95, 0.85));
+    if (root) {
+      var qr = pullInside(root.clone().add(new THREE.Vector3(0, -0.03 * sc, -0.022 * sc)));
+      var rrr = fitBall(qr, 0.078 * sc, 0.006);
+      if (rrr > 0.004) g.add(layerBall(qr, rrr, mat, 0.95, 0.85));
+    }
     g.visible = layers.muscle;
   }
 
@@ -1033,20 +1309,28 @@
       var hp = p02.clone().add(p01).multiplyScalar(0.5);
       hp.x += side * 0.028 * sc;
       hp.z += 0.020 * sc;
-      var hmat = new THREE.MeshStandardMaterial({ color: 0xd6485a, roughness: 0.45, emissive: 0x5a0d18, emissiveIntensity: 0.5 });
-      heartMesh = new THREE.Mesh(new THREE.SphereGeometry(0.042 * sc, 16, 14), hmat);
-      heartMesh.scale.set(1.0, 1.25, 0.95);
-      heartMesh.position.copy(hp);
-      heartBase = 1;
-      g.add(heartMesh);
+      pullInside(hp);
+      var hr = fitBall(hp, 0.042 * sc * 1.25, 0.008) / 1.25;
+      if (hr > 0.004) {
+        var hmat = new THREE.MeshStandardMaterial({ color: 0xd6485a, roughness: 0.45, emissive: 0x5a0d18, emissiveIntensity: 0.5 });
+        heartMesh = new THREE.Mesh(new THREE.SphereGeometry(hr, 16, 14), hmat);
+        heartMesh.scale.set(1.0, 1.25, 0.95);
+        heartMesh.position.copy(hp);
+        heartBase = 1;
+        g.add(heartMesh);
+      }
     }
     if (p01 && p03) {
       var lmat = new THREE.MeshStandardMaterial({ color: 0xe8a0ad, roughness: 0.7, transparent: true, opacity: 0.55 });
+      var base = p03.clone().add(p01).multiplyScalar(0.5);
       [-1, 1].forEach(function (s) {
-        var lp = p03.clone().add(p01).multiplyScalar(0.5);
+        var lp = base.clone();
         lp.x += s * side * 0.052 * sc;
         lp.y += 0.01 * sc;
-        var lung = new THREE.Mesh(new THREE.SphereGeometry(0.045 * sc, 14, 12), lmat);
+        pullInside(lp);
+        var lr = fitBall(lp, 0.045 * sc * 2.0, 0.008) / 2.0;
+        if (lr <= 0.003) return;
+        var lung = new THREE.Mesh(new THREE.SphereGeometry(lr, 14, 12), lmat);
         lung.scale.set(0.85, 2.0, 0.8);
         lung.position.copy(lp);
         lungMeshes.push(lung);
@@ -1054,11 +1338,15 @@
       });
     }
     if (head) {
-      var bmat = new THREE.MeshStandardMaterial({ color: 0xf0b7c4, roughness: 0.75, transparent: true, opacity: 0.6 });
-      brainMesh = new THREE.Mesh(new THREE.SphereGeometry(0.062 * sc, 14, 12), bmat);
-      brainMesh.scale.set(1.05, 0.92, 1.1);
-      brainMesh.position.copy(head.clone().add(new THREE.Vector3(0, 0.012 * sc, 0)));
-      g.add(brainMesh);
+      var bp = pullInside(head.clone().add(new THREE.Vector3(0, 0.012 * sc, 0)));
+      var br = fitBall(bp, 0.062 * sc * 1.1, 0.006) / 1.1;
+      if (br > 0.004) {
+        var bmat = new THREE.MeshStandardMaterial({ color: 0xf0b7c4, roughness: 0.75, transparent: true, opacity: 0.6 });
+        brainMesh = new THREE.Mesh(new THREE.SphereGeometry(br, 14, 12), bmat);
+        brainMesh.scale.set(1.05, 0.92, 1.1);
+        brainMesh.position.copy(bp);
+        g.add(brainMesh);
+      }
     }
     g.visible = layers.organs;
   }
@@ -1071,15 +1359,15 @@
     flowMats.push(mat);
     var hp = heartMesh ? heartMesh.position.clone() : null;
     if (!hp) return;
-    var neck = jointPos("neck01"), n3 = jointPos("neck03");
+    var neck = jointPos("neck01");
     var root = jointPos("root");
     function chain(names) {
       var pts = [];
-      names.forEach(function (n) { var p = jointPos(n); if (p) pts.push(p.clone()); });
+      names.forEach(function (n) { var p = jointPos(n); if (p) pts.push(pullInside(p)); });
       return pts;
     }
     var paths = [];
-    if (neck) paths.push([hp].concat(chain(["spine01", "neck01", "neck03"])));
+    if (neck) paths.push([hp.clone()].concat(chain(["spine01", "neck01", "neck03"])));
     ["L", "R"].forEach(function (s) {
       var p = chain(["neck01", "clavicle." + s, "shoulder01." + s, "upperarm01." + s, "lowerarm01." + s, "wrist." + s]);
       if (p.length >= 3) paths.push([hp.clone()].concat(p));
@@ -1091,11 +1379,25 @@
     paths.forEach(function (pts) {
       if (pts.length < 3) return;
       var curve = new THREE.CatmullRomCurve3(pts);
-      var tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.0072 * sc, 7, false), mat);
+      // منحنی را دوباره نمونه می‌گیریم و هر نمونه را داخل بدن می‌بریم تا هیچ‌جا بیرون نزند
+      var samples = curve.getPoints(40).map(function (p) { return pullInside(p); });
+      var keep = samples.filter(function (p, i) { return i % 2 === 0 || i === samples.length - 1; });
+      var curve2 = new THREE.CatmullRomCurve3(keep);
+      var rMax = 0.0072 * sc;
+      var tang = new THREE.Vector3();
+      for (var i = 0; i <= 12; i++) {
+        var t = i / 12;
+        var p = curve2.getPointAt(t);
+        curve2.getTangentAt(t, tang);
+        var rr = radiusAt(p, tang.normalize(), 8);
+        if (isFinite(rr)) rMax = Math.min(rMax, rr - 0.004);
+      }
+      rMax = Math.max(0.0025, Math.min(0.0072 * sc, rMax));
+      var tube = new THREE.Mesh(new THREE.TubeGeometry(curve2, 64, rMax, 7, false), mat);
       g.add(tube);
       vesselMeshes.push(tube);
-      flowCurves.push(curve);
-      var dot = new THREE.Mesh(new THREE.SphereGeometry(0.011 * sc, 8, 8), dotMat);
+      flowCurves.push(curve2);
+      var dot = new THREE.Mesh(new THREE.SphereGeometry(Math.min(0.011 * sc, rMax * 1.4), 8, 8), dotMat);
       g.add(dot);
       flowDots.push(dot);
     });
@@ -1113,13 +1415,50 @@
     jointIndex = {};
     jointList.forEach(function (j, i) { jointIndex[j.n] = i; });
     if (!jointList.length || !jointNodes.length) return;
-    buildBones();
-    buildMuscles();
-    buildOrgans();
-    buildVessels();
+    // اندازه‌گیری باید در حالت بی‌چرخش انجام شود تا مختصات لایه‌ها با پوست یکی باشد
+    var sp = figure.position.clone(), sr = figure.rotation.clone(), ss = figure.scale.clone();
+    figure.position.set(0, 0, 0); figure.rotation.set(0, 0, 0); figure.scale.set(1, 1, 1);
+    figure.updateMatrixWorld(true);
+    try {
+      skinGrid = null;
+      buildSkinGrid();
+      buildBones();
+      buildMuscles();
+      buildOrgans();
+      buildVessels();
+    } finally {
+      figure.position.copy(sp); figure.rotation.copy(sr); figure.scale.copy(ss);
+      figure.updateMatrixWorld(true);
+    }
     ["skin", "bones", "muscle", "organs", "vessels"].forEach(function (n) { setLayer(n, layers[n]); });
     layerReadout();
   }
+
+  /* برای بررسی: چند رأس از هر لایه بیرون از پوست است؟ (باید صفر باشد) */
+  window.__twinLayerCheck = function () {
+    if (!skinGrid) return { error: "no grid" };
+    figure.updateMatrixWorld(true);
+    var out = {};
+    ["bones", "muscle", "organs", "vessels"].forEach(function (n) {
+      var grp = layerGroups[n];
+      if (!grp) { out[n] = null; return; }
+      var total = 0, outside = 0, v = new THREE.Vector3();
+      grp.traverse(function (o) {
+        if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+        var pos = o.geometry.attributes.position;
+        var stepV = Math.max(1, Math.floor(pos.count / 500));
+        for (var i = 0; i < pos.count; i += stepV) {
+          v.fromBufferAttribute(pos, i);
+          o.localToWorld(v);
+          figure.worldToLocal(v);
+          total++;
+          if (!insideBody(v)) outside++;
+        }
+      });
+      out[n] = { checked: total, outside: outside };
+    });
+    return out;
+  };
 
   /* برای بررسی و اشکال‌زدایی: window.__twinLayers() وضعیت لایه‌ها را برمی‌گرداند. */
   window.__twinLayers = function () {
