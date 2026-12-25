@@ -181,6 +181,22 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
         setContentView(web);
         web.loadUrl(HOME);
+        // اگر کاربر قبلاً «پل سلامت» را روشن کرده بود، با باز شدن اپ دوباره روشن می‌شود.
+        try {
+            HealthBridge.autoStartIfWanted(this);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** برای اینکه نوتیفیکیشن پل سلامت در اندروید ۱۳ به بالا دیده شود. */
+    private void askNotifyPermission() {
+        try {
+            if (Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1004);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
@@ -337,6 +353,53 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void stopBle() {
             main.post(new Runnable() { public void run() { stopBle0(); } });
+        }
+
+        /** پل سلامت: خواندن خودکار از Health Connect و فرستادن به سایت. */
+        @JavascriptInterface
+        public boolean healthBridgeRunning() {
+            try {
+                return HealthBridge.running(MainActivity.this);
+            } catch (Throwable e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String healthBridgeStatus() {
+            try {
+                return HealthBridge.statusText(MainActivity.this);
+            } catch (Throwable e) {
+                return "وضعیت پل سلامت خوانده نشد.";
+            }
+        }
+
+        @JavascriptInterface
+        public void healthBridgeStart(final String url, final String token) {
+            main.post(new Runnable() {
+                public void run() {
+                    askNotifyPermission();
+                    try {
+                        HealthBridge.start(MainActivity.this, url, token);
+                        healthEvent("done", "پل سلامت روشن شد؛ هر ۵ دقیقه دادهٔ تازه از Health Connect خوانده و به سایت فرستاده می‌شود.");
+                    } catch (Throwable e) {
+                        healthEvent("error", "روشن کردن پل سلامت نشد: " + e.getMessage());
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void healthBridgeStop() {
+            main.post(new Runnable() {
+                public void run() {
+                    try {
+                        HealthBridge.stop(MainActivity.this);
+                    } catch (Throwable ignored) {
+                    }
+                    healthEvent("done", "پل سلامت خاموش شد.");
+                }
+            });
         }
     }
 

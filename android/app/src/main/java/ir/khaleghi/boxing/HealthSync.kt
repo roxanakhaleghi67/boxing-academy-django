@@ -47,11 +47,18 @@ object HealthSync {
 
     fun readPermissions(): Set<String> = RECORDS.map { HealthPermission.getReadPermission(it) }.toSet()
 
-    /** 1 = آماده، 2 = اپ Health Connect باید به‌روز شود، 3 = در دسترس نیست. */
+    /** 1 = در دسترس نیست، 2 = اپ Health Connect باید به‌روز شود، 3 = آماده. */
     fun status(ctx: Context): Int = try {
         HealthConnectClient.getSdkStatus(ctx)
     } catch (e: Throwable) {
         HealthConnectClient.SDK_UNAVAILABLE
+    }
+
+    /** معنی عدد وضعیت، به زبان آدمیزاد. */
+    fun statusText(ctx: Context): String = when (status(ctx)) {
+        HealthConnectClient.SDK_AVAILABLE -> "آماده"
+        HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> "اپ Health Connect باید به‌روز شود"
+        else -> "در دسترس نیست"
     }
 
     /** گزارش تشخیصی برای اینکه دقیقاً بدانیم چرا Health Connect کار نمی‌کند. */
@@ -66,7 +73,7 @@ object HealthSync {
         } catch (e: Throwable) {
             sb.append(" · خطای وضعیت: ").append(e.javaClass.simpleName).append(": ").append(e.message)
         }
-        sb.append(" · وضعیت Health Connect: ").append(st)
+        sb.append(" · وضعیت Health Connect: ").append(st).append(" (").append(statusText(ctx)).append(")")
         val provider = try {
             ctx.packageManager.getPackageInfo("com.google.android.apps.healthdata", 0)
             "نصب است"
@@ -191,6 +198,17 @@ object HealthSync {
         if (data.isEmpty()) {
             return "از Health Connect داده‌ای خوانده نشد (یا دسترسی داده نشده)."
         }
+        val sent = syncMap(ctx, ingestUrl, token, data)
+        return if (sent == 0) {
+            "داده خوانده شد ولی ارسال به سایت انجام نشد؛ اینترنت گوشی را بررسی کن."
+        } else {
+            "از Health Connect دادهٔ $sent روز ثبت شد."
+        }
+    }
+
+    /** همان ارسال، وقتی داده از قبل خوانده شده است (پل سلامت یک بار می‌خواند). */
+    fun syncMap(ctx: Context, ingestUrl: String, token: String, data: Map<String, Map<String, Double>>): Int {
+        if (ingestUrl.isNullOrEmpty() || token.isNullOrEmpty()) return 0
         var sent = 0
         for ((day, m) in data) {
             val body = StringBuilder("{")
@@ -208,11 +226,7 @@ object HealthSync {
             body.append("}")
             if (post(ingestUrl, body.toString())) sent++
         }
-        return if (sent == 0) {
-            "داده خوانده شد ولی ارسال به سایت انجام نشد؛ اینترنت گوشی را بررسی کن."
-        } else {
-            "از Health Connect دادهٔ $sent روز ثبت شد."
-        }
+        return sent
     }
 
     private fun post(url: String, json: String): Boolean {

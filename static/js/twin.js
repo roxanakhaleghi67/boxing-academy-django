@@ -1458,7 +1458,7 @@
           o.localToWorld(v);
           figure.worldToLocal(v);
           total++;
-          if (insideBody(v)) return;
+          if (insideBody(v)) continue;
           var d = Infinity;
           for (var k = 0; k < dirs.length; k++) {
             var h = surfaceDist(v, dirs[k], 0.25);
@@ -1766,12 +1766,36 @@
     if (msg) { setStatus(msg); }
     permBtn.disabled = (state === "working");
     syncBtn.disabled = (state === "working");
+    setTimeout(refreshBridge, 600);   // وضعیت پل سلامت هم تازه شود
   };
+
+  var bridgeBtn = document.getElementById("hcBridgeBtn");
+  var bridgeStopBtn = document.getElementById("hcBridgeStopBtn");
+  var bridgeStatusEl = document.getElementById("hcBridgeStatus");
+
+  function setBridge(text, running) {
+    if (bridgeStatusEl) bridgeStatusEl.textContent = text;
+    if (bridgeBtn) { bridgeBtn.disabled = !!running; bridgeBtn.classList.toggle("is-on", !!running); }
+    if (bridgeStopBtn) bridgeStopBtn.disabled = !running;
+  }
+
+  function refreshBridge() {
+    try {
+      var running = app && app.healthBridgeRunning ? app.healthBridgeRunning() : false;
+      var txt = app && app.healthBridgeStatus ? app.healthBridgeStatus() : "";
+      setBridge(txt || (running ? "پل سلامت روشن است." : "پل سلامت خاموش است."), running);
+    } catch (e) {
+      setBridge("وضعیت پل سلامت خوانده نشد.", false);
+    }
+  }
 
   if (!app || typeof app.syncHealthConnect !== "function") {
     permBtn.disabled = true;
     syncBtn.disabled = true;
     setStatus("خواندن مستقیم Health Connect فقط در اپ اندروید نسخهٔ ۱٫۴ به بالا کار می‌کند. در مرورگر از همان راه فایل خروجی استفاده کن.");
+    if (bridgeBtn) bridgeBtn.disabled = true;
+    if (bridgeStopBtn) bridgeStopBtn.disabled = true;
+    if (bridgeStatusEl) bridgeStatusEl.textContent = "پل سلامت فقط داخل اپ اندروید نسخهٔ ۱٫۸ به بالا کار می‌کند.";
     return;
   }
   permBtn.addEventListener("click", function () {
@@ -1795,8 +1819,8 @@
   }
   syncBtn.addEventListener("click", function () {
     var st = 3;
-    try { st = app.healthConnectStatus(); } catch (e) { st = 3; }
-    if (st !== 1) {
+    try { st = app.healthConnectStatus(); } catch (e) { st = 1; }
+    if (st !== 3) {
       setStatus(st === 2
         ? "اپ Health Connect روی این گوشی باید به‌روز شود."
         : "Health Connect روی این گوشی در دسترس نیست. گزارش گوشی:");
@@ -1815,4 +1839,35 @@
     try { app.syncHealthConnect(location.origin + ingestUrl, token, 30); }
     catch (e) { setStatus("خواندن نشد: " + (e && e.message ? e.message : e)); syncBtn.disabled = false; }
   });
+
+  /* پل سلامت: یک بار روشن می‌شود و خودش هر چند دقیقه دادهٔ تازه را می‌فرستد. */
+  if (bridgeBtn && typeof app.healthBridgeStart === "function") {
+    bridgeBtn.addEventListener("click", function () {
+      var st = 1;
+      try { st = app.healthConnectStatus(); } catch (e) { st = 1; }
+      if (st !== 3) {
+        setBridge(st === 2 ? "اول اپ Health Connect را به‌روز کن." : "Health Connect روی این گوشی در دسترس نیست.", false);
+        showDiag();
+        return;
+      }
+      var granted = 0;
+      try { granted = app.healthConnectGranted(); } catch (e) { granted = 0; }
+      if (!granted) {
+        setBridge("اول دکمهٔ «اجازهٔ دسترسی به Health Connect» را بزن و اجازه بده.", false);
+        return;
+      }
+      setBridge("روشن کردن پل سلامت…", false);
+      try { app.healthBridgeStart(location.origin + ingestUrl, token); }
+      catch (e) { setBridge("روشن نشد: " + (e && e.message ? e.message : e), false); }
+      setTimeout(refreshBridge, 1500);
+    });
+  }
+  if (bridgeStopBtn && typeof app.healthBridgeStop === "function") {
+    bridgeStopBtn.addEventListener("click", function () {
+      try { app.healthBridgeStop(); } catch (e) {}
+      setTimeout(refreshBridge, 900);
+    });
+  }
+  refreshBridge();
+  setInterval(refreshBridge, 30000);
 })();

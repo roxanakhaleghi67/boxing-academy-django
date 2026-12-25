@@ -8,8 +8,8 @@ set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SDK="${ANDROID_SDK:-/opt/android-sdk}"
 OUT="${OUT_DIR:-$HERE/build}"
-VCODE="${VERSION_CODE:-8}"
-VNAME="${VERSION_NAME:-1.7}"
+VCODE="${VERSION_CODE:-9}"
+VNAME="${VERSION_NAME:-1.8}"
 MINSDK="${MIN_SDK:-26}"
 
 BT="$(dirname "$(ls "$SDK"/*/aapt2 2>/dev/null | head -1)")"
@@ -113,7 +113,7 @@ if [ "$DRC" -ne 0 ]; then
   exit 1
 fi
 # در بستهٔ dex باید کلاس‌های لازم باشند، وگرنه اپ باز نمی‌شود
-for N in MainActivity ApkProvider HealthSync; do
+for N in MainActivity ApkProvider HealthSync HealthBridge; do
   if ! grep -aq "$N" "$OUT"/classes*.dex 2>/dev/null; then
     echo "dex فاقد $N است؛ ساخت متوقف شد" >&2
     exit 1
