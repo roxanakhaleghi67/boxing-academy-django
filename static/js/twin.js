@@ -806,7 +806,7 @@
      استخوان از خودِ اسکلت مدل درمی‌آید؛ عضله، عروق و اعضا شکل تقریبی و برای نمایش زنده‌اند. */
   var layers = { skin: true, bones: true, muscle: false, organs: false, vessels: false };
   var layerGroups = {};
-  var jointNodes = [], jointIndex = {};
+  var jointNodes = [], jointIndex = {}, jointList = [];
   var liveHr = 0, liveHrv = 0, liveAt = 0;
   var heartMesh = null, heartBase = 1, lungMeshes = [], brainMesh = null;
   var vesselMeshes = [], flowDots = [], flowCurves = [], flowMats = [];
