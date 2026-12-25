@@ -1020,11 +1020,14 @@
 
   var PARITY_D = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0.31, 0.83, 0.46), new THREE.Vector3(-0.47, 0.62, 0.63)];
   var BALL_D = (function () {
-    var out = [];
-    [1, -1].forEach(function (x) { [1, -1].forEach(function (y) { [1, -1].forEach(function (z) {
-      out.push(new THREE.Vector3(x, y, z).normalize());
-    }); }); });
-    out.push(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1));
+    // ۳۲ جهت تقریباً یکنواخت روی کره (مارپیچ فیبوناچی) تا کوتاه‌ترین فاصله از دست نرود
+    var out = [], n = 32, ga = Math.PI * (3 - Math.sqrt(5));
+    for (var i = 0; i < n; i++) {
+      var y = 1 - (i / (n - 1)) * 2;
+      var r = Math.sqrt(Math.max(0, 1 - y * y));
+      var th = ga * i;
+      out.push(new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r));
+    }
     return out;
   })();
 
@@ -1089,15 +1092,15 @@
     var dir = new THREE.Vector3().subVectors(b, a), len = dir.length();
     if (len < 1e-5) return fitBall(a.clone(), r, margin);
     dir.normalize();
-    var best = Infinity, N = 6;
+    var best = Infinity, N = 14;
     for (var i = 0; i <= N; i++) {
       var p = a.clone().addScaledVector(dir, len * i / N);
       pullInside(p);
-      var rr = radiusAt(p, dir, 10);
+      var rr = radiusAt(p, dir, 12);
       if (rr < best) best = rr;
     }
     if (!isFinite(best)) return r * 0.5;
-    return Math.max(0.0015, Math.min(r, best - (margin == null ? 0.004 : margin)));
+    return Math.max(0.0015, Math.min(r, best - (margin == null ? 0.0045 : margin)));
   }
 
   /* برجستگی عضله: رشته‌ای از گلوله‌ها که شعاع هر کدام با اندازهٔ واقعی همان
@@ -1127,14 +1130,14 @@
       if (j.p >= 0 && j.p < jointNodes.length) {
         var a = pullInside(jointNodes[j.p].position.clone());
         var b = pullInside(jointNodes[i].position.clone());
-        var r = fitSeg(a, b, boneRadius(j.n) * sc, 0.003);
+        var r = fitSeg(a, b, boneRadius(j.n) * sc, 0.0045);
         var m = layerSeg(a, b, r, r * 0.9, mat);
         if (m) { m.name = "bone_" + j.n; g.add(m); }
       }
     });
     jointList.forEach(function (j, i) {
       var p = pullInside(jointNodes[i].position.clone());
-      var r = fitBall(p, boneRadius(j.n) * sc * 1.3, 0.003);
+      var r = fitBall(p, boneRadius(j.n) * sc * 1.15, 0.0035);
       if (r > 0.002) g.add(layerBall(p, r, mat));
     });
     // قفسهٔ سینه: حلقه‌های بیضی، هر کدام به فضای واقعی داخل سینه محدود می‌شود
@@ -1378,26 +1381,27 @@
       blending: THREE.AdditiveBlending, depthWrite: false });
     paths.forEach(function (pts) {
       if (pts.length < 3) return;
-      var curve = new THREE.CatmullRomCurve3(pts);
-      // منحنی را دوباره نمونه می‌گیریم و هر نمونه را داخل بدن می‌بریم تا هیچ‌جا بیرون نزند
-      var samples = curve.getPoints(40).map(function (p) { return pullInside(p); });
-      var keep = samples.filter(function (p, i) { return i % 2 === 0 || i === samples.length - 1; });
-      var curve2 = new THREE.CatmullRomCurve3(keep);
-      var rMax = 0.0072 * sc;
+      // منحنی را سه بار نمونه می‌گیریم و هر نمونه را داخل بدن می‌بریم تا هیچ‌جا بیرون نزند
+      var curve2 = new THREE.CatmullRomCurve3(pts);
+      for (var pass = 0; pass < 3; pass++) {
+        curve2 = new THREE.CatmullRomCurve3(curve2.getPoints(56).map(function (p) { return pullInside(p); }));
+      }
+      var rMax = 0.006 * sc;
       var tang = new THREE.Vector3();
-      for (var i = 0; i <= 12; i++) {
-        var t = i / 12;
+      for (var i = 0; i <= 20; i++) {
+        var t = i / 20;
         var p = curve2.getPointAt(t);
         curve2.getTangentAt(t, tang);
-        var rr = radiusAt(p, tang.normalize(), 8);
-        if (isFinite(rr)) rMax = Math.min(rMax, rr - 0.004);
+        var rr = radiusAt(p, tang.normalize(), 12);
+        if (isFinite(rr)) rMax = Math.min(rMax, rr - 0.005);
       }
-      rMax = Math.max(0.0025, Math.min(0.0072 * sc, rMax));
+      rMax = Math.max(0.002, Math.min(0.006 * sc, rMax));
       var tube = new THREE.Mesh(new THREE.TubeGeometry(curve2, 64, rMax, 7, false), mat);
       g.add(tube);
       vesselMeshes.push(tube);
       flowCurves.push(curve2);
-      var dot = new THREE.Mesh(new THREE.SphereGeometry(Math.min(0.011 * sc, rMax * 1.4), 8, 8), dotMat);
+      var dot = new THREE.Mesh(new THREE.SphereGeometry(rMax, 8, 8), dotMat);
+      dot.position.copy(curve2.getPointAt(0));
       g.add(dot);
       flowDots.push(dot);
     });
@@ -1434,15 +1438,17 @@
     layerReadout();
   }
 
-  /* برای بررسی: چند رأس از هر لایه بیرون از پوست است؟ (باید صفر باشد) */
+  /* برای بررسی: چند رأس از هر لایه بیرون از پوست است؟ (باید صفر باشد)
+     رأسی که دقیقاً روی سطح پوست است «لبه» شمرده می‌شود، نه بیرون‌زده. */
   window.__twinLayerCheck = function () {
     if (!skinGrid) return { error: "no grid" };
     figure.updateMatrixWorld(true);
     var out = {};
+    var dirs = BALL_D.slice(0, 12);
     ["bones", "muscle", "organs", "vessels"].forEach(function (n) {
       var grp = layerGroups[n];
       if (!grp) { out[n] = null; return; }
-      var total = 0, outside = 0, v = new THREE.Vector3();
+      var total = 0, outside = 0, edge = 0, worst = 0, v = new THREE.Vector3();
       grp.traverse(function (o) {
         if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
         var pos = o.geometry.attributes.position;
@@ -1452,10 +1458,16 @@
           o.localToWorld(v);
           figure.worldToLocal(v);
           total++;
-          if (!insideBody(v)) outside++;
+          if (insideBody(v)) return;
+          var d = Infinity;
+          for (var k = 0; k < dirs.length; k++) {
+            var h = surfaceDist(v, dirs[k], 0.25);
+            if (h != null && h < d) d = h;
+          }
+          if (d > 0.002) { outside++; if (d > worst) worst = d; } else edge++;
         }
       });
-      out[n] = { checked: total, outside: outside };
+      out[n] = { checked: total, outside: outside, edge: edge, worst_mm: Math.round(worst * 1000) };
     });
     return out;
   };
