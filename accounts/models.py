@@ -198,6 +198,9 @@ class BoxerProfile(models.Model):
     ingest_token = models.CharField("توکن دریافت داده", max_length=64, unique=True, null=True, blank=True)
     # تحلیل نمودار روند که هوش مصنوعی محلی برای ورزشکار می‌نویسد
     trend_analysis = models.TextField("تحلیل روند", blank=True)
+    # نقاطی که خود ورزشکار یا مربی درد گزارش کرده (کلیدهای ناحیه، جداشده با کاما).
+    # تنها منبع واقعیِ نقاط آسیب روی لایهٔ استخوان همین است؛ چیزی از خودمان ساخته نمی‌شود.
+    pain_points = models.CharField("نقاط درد ثبت‌شده", max_length=200, blank=True)
     trend_status = models.CharField("وضعیت تحلیل روند", max_length=10, blank=True)
     trend_at = models.DateTimeField("زمان تحلیل روند", null=True, blank=True)
     joined_at = models.DateField(auto_now_add=True)

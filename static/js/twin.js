@@ -218,11 +218,11 @@
       injuryMarks.push(g);
     });
   }
-  var SAMPLE_INJURIES = [
-    { bone: "RightShoulder", level: 2, label: "شانهٔ راست" },
-    { bone: "LeftKnee", level: 1, label: "زانوی چپ" },
-    { bone: "Spine1", level: 3, label: "کمر" }
-  ];
+  /* نقاط آسیب فقط از دادهٔ واقعی ورزشکار می‌آید؛ نمونهٔ ساختگی حذف شد. */
+  function setNote(txt) {
+    var el = document.getElementById("layerNote");
+    if (el) el.textContent = txt || "";
+  }
 
   /* ---------- pedestal, halo, floor, particles ---------- */
   function glowTexture(inner, outer) {
@@ -679,8 +679,19 @@
   var injBtn = document.getElementById("twinInjuryBtn");
   if (injBtn) injBtn.addEventListener("click", function () {
     injBtn.classList.toggle("is-on");
-    setInjuries(injBtn.classList.contains("is-on") ? SAMPLE_INJURIES : []);
+    var on = injBtn.classList.contains("is-on");
+    var list = data.injuries || [];
+    setInjuries(on ? list : []);
+    if (on && !list.length) {
+      setNote("نقطه‌ای از دادهٔ تو ثبت نشده؛ در کارت «نقاط آسیب» ناحیه‌های درد را ثبت کن تا روی استخوان نشان داده شود.");
+    } else if (on) {
+      setNote(list.length + " نقطه روی لایهٔ استخوان، بر پایهٔ دادهٔ خودت.");
+    } else {
+      setNote("");
+    }
   });
+  var anatBtn = document.getElementById("twinAnatomyBtn");
+  if (anatBtn) anatBtn.addEventListener("click", function () { setAnatomy(!anatOn); });
 
   /* ---------- HUD charts ---------- */
   var charts = [];
@@ -836,6 +847,78 @@
     return layerGroups[name];
   }
 
+  /* ---------- آناتومی مرجع: قطعه‌های واقعی و آزاد Z-Anatomy (CC BY-SA 4.0) ----------
+     این مدل جدا از شکل ورزشکار است. قطعه‌ها در یک دستگاه مختصات مشترک و بر حسب
+     متر ساخته شده‌اند و کف پا روی y=۰ است، پس فقط قد کل با قد ورزشکار مقیاس می‌شود.
+     شکل بدن مرجع است، نه شکل ورزشکار؛ در صفحه همین را می‌نویسیم. */
+  var anatGroup = new THREE.Group();
+  anatGroup.name = "anatomy_ref";
+  anatGroup.visible = false;
+  figure.add(anatGroup);
+  var anatParts = {}, anatLoaded = {}, anatOn = false;
+  var ANAT_REF_H = 1.70, ANAT_REF_FLOOR = 0.055;
+  var ANAT_MAT = {
+    bones: new THREE.MeshStandardMaterial({ color: 0xe6eeff, roughness: 0.6, metalness: 0.04, transparent: true, opacity: 0.95 }),
+    muscle: new THREE.MeshStandardMaterial({ color: 0xd8536a, roughness: 0.72, transparent: true, opacity: 0.85 }),
+    organs: new THREE.MeshStandardMaterial({ color: 0x66cfff, roughness: 0.5, transparent: true, opacity: 0.82 }),
+    vessels: new THREE.MeshStandardMaterial({ color: 0xff5c5c, roughness: 0.45, transparent: true, opacity: 0.85, emissive: 0x4a1010 })
+  };
+
+  function loadAnatomy(layer, cb) {
+    if (anatLoaded[layer]) { if (cb) cb(); return; }
+    var url = (data.anatomy || {})[layer];
+    if (!url) { if (cb) cb(); return; }
+    anatLoaded[layer] = true;
+    fetch(url, { credentials: "same-origin" })
+      .then(function (r) { if (!r.ok) throw new Error("http"); return r.arrayBuffer(); })
+      .then(function (ab) {
+        return new Promise(function (res, rej) { new THREE.GLTFLoader().parse(ab, "", res, rej); });
+      })
+      .then(function (gltf) {
+        var g = new THREE.Group();
+        gltf.scene.traverse(function (o) {
+          if (o.isMesh) { o.material = ANAT_MAT[layer]; o.castShadow = false; o.receiveShadow = false; }
+        });
+        g.add(gltf.scene);
+        var s = H / ANAT_REF_H;
+        g.scale.set(s, s, s);
+        g.position.y = -ANAT_REF_FLOOR * s;
+        g.visible = !!layers[layer];
+        anatGroup.add(g);
+        anatParts[layer] = g;
+        if (cb) cb();
+      })
+      .catch(function () {
+        anatLoaded[layer] = false;
+        setNote("بارگذاری لایهٔ آناتومی مرجع نشد.");
+        if (cb) cb();
+      });
+  }
+
+  function setAnatomy(on) {
+    anatOn = !!on;
+    anatGroup.visible = anatOn;
+    var b = document.getElementById("twinAnatomyBtn");
+    if (b) { b.classList.toggle("is-on", anatOn); b.setAttribute("aria-pressed", anatOn ? "true" : "false"); }
+    if (anatOn) {
+      surfaceMeshes.forEach(function (m) { m.visible = false; });
+      jointMeshes.forEach(function (m) { m.visible = false; });
+      Object.keys(layerGroups).forEach(function (k) { layerGroups[k].visible = false; });
+      ["bones", "muscle", "organs", "vessels"].forEach(function (name) {
+        if (layers[name]) loadAnatomy(name, null);
+      });
+      setNote("آناتومی مرجع روشن است: مدل واقعی و آزاد Z-Anatomy (CC BY-SA 4.0)؛ ارتفاع کل با قد تو مقیاس شده، ولی شکل بدن مرجع است، نه شکل تو. دکمه‌های لایه، لایه‌های همین مدل را روشن و خاموش می‌کنند.");
+    } else {
+      surfaceMeshes.forEach(function (m) { m.visible = layers.skin; });
+      jointMeshes.forEach(function (m) { m.visible = layers.bones; });
+      ["skin", "bones", "muscle", "organs", "vessels"].forEach(function (n) {
+        if (layerGroups[n]) layerGroups[n].visible = layers[n];
+      });
+      setNote("");
+    }
+    layerReadout();
+  }
+
   function layerLive() {
     return liveHr > 0 && (Date.now() - liveAt) < 90000;
   }
@@ -847,24 +930,58 @@
     return v || 0;
   }
 
+  function _val(x, unit) {
+    var n = parseFloat(x);
+    return isNaN(n) ? "—" : n + (unit || "");
+  }
+
   function layerReadout() {
     var el = document.getElementById("layerLive");
     if (!el) return;
     var hr = liveHrValue();
     var src = layerLive() ? "بلوتوث، زنده" : (hr ? "آخرین دادهٔ ثبت‌شده" : "بدون داده");
-    var txt = "ضربان: " + (hr ? hr + " bpm" : "—") + " · منبع: " + src;
-    if (liveHrv > 0) txt += " · HRV: " + liveHrv + " ms";
+    var parts = ["ضربان: " + (hr ? hr + " bpm" : "—") + " · منبع: " + src];
+    if (liveHrv > 0) parts.push("HRV: " + liveHrv + " ms");
     var b = data.body || {};
-    if (b.lean_mass) txt += " · تودهٔ عضلانی: " + b.lean_mass + " kg · FFMI " + b.ffmi;
-    el.textContent = txt;
+    /* هر لایه عدد واقعی خودش را نشان می‌دهد؛ جای عدد غایب خط تیره می‌آید. */
+    if (layers.skin) {
+      parts.push("پوست ← وزن " + _val(data.weight_kg, " kg") +
+        (b.bf ? " · چربی " + b.bf + "٪" : "") + (b.shape ? " · " + b.shape : ""));
+    }
+    if (layers.muscle) {
+      parts.push("عضله ← تودهٔ عضلانی " + _val(b.lean_mass, " kg") + (b.ffmi ? " · FFMI " + b.ffmi : ""));
+    }
+    if (layers.organs) {
+      parts.push("اعضا ← بار تمرین " + _val(data.load) + "/۱۰۰ · آمادگی " + _val(data.readiness) + "/۱۰۰");
+    }
+    if (layers.bones) {
+      parts.push("استخوان ← " + (jointList.length || 104) + " مفصل مدل" +
+        ((data.injuries && data.injuries.length) ? " · " + data.injuries.length + " نقطهٔ آسیب" : ""));
+    }
+    if (layers.vessels) {
+      parts.push("عروق ← " + (hr ? "جریان با ضربان زنده" : "بدون ضربان زنده، ثابت"));
+    }
+    el.textContent = parts.join(" · ");
   }
 
   function setLayer(name, on) {
     if (!(name in layers)) return;
     layers[name] = !!on;
-    if (layerGroups[name]) layerGroups[name].visible = layers[name];
-    if (name === "skin") surfaceMeshes.forEach(function (m) { m.visible = layers.skin; });
-    if (name === "bones") jointMeshes.forEach(function (m) { m.visible = layers.bones; });
+    if (anatOn) {
+      /* در حالت آناتومی مرجع، دکمه‌ها همان لایهٔ مدل واقعی را روشن/خاموش می‌کنند. */
+      if (name !== "skin") {
+        var part = anatParts[name];
+        if (part) part.visible = layers[name];
+        else if (layers[name]) loadAnatomy(name, function () {
+          var p = anatParts[name];
+          if (p) p.visible = layers[name];
+        });
+      }
+    } else {
+      if (layerGroups[name]) layerGroups[name].visible = layers[name];
+      if (name === "skin") surfaceMeshes.forEach(function (m) { m.visible = layers.skin; });
+      if (name === "bones") jointMeshes.forEach(function (m) { m.visible = layers.bones; });
+    }
     var b = document.getElementById("layerBtn_" + name);
     if (b) {
       b.classList.toggle("is-on", layers[name]);

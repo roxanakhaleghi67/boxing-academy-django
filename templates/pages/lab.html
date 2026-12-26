@@ -22,6 +22,7 @@
             <button type="button" class="btn btn--ghost btn--sm" id="twinModeBtn">پوست واقعی</button>
             <button type="button" class="btn btn--ghost btn--sm" id="twinBoneBtn">لایهٔ استخوان</button>
             <button type="button" class="btn btn--ghost btn--sm" id="twinInjuryBtn">نمایش نقاط آسیب</button>
+            {% if anatomy_ok %}<button type="button" class="btn btn--ghost btn--sm" id="twinAnatomyBtn">آناتومی مرجع (واقعی)</button>{% endif %}
             <span class="muted small" style="display:block;margin-top:4px">لایه‌های بدن:</span>
             <span class="layer-bar">
               <button type="button" class="btn btn--ghost btn--sm is-on" id="layerBtn_skin" aria-pressed="true">پوست</button>
@@ -31,7 +32,9 @@
               <button type="button" class="btn btn--ghost btn--sm" id="layerBtn_vessels" aria-pressed="false">قلب و عروق زنده</button>
             </span>
             <span class="muted small" id="layerLive" style="display:block;margin-top:4px">ضربان: — · منبع: بدون داده</span>
+            <span class="muted small" id="layerNote" style="display:block"></span>
             <span class="muted small">منبع: {{ twin.source_fa }}{% if twin.when %} · {{ twin.when|date:"Y/m/d H:i" }}{% endif %}{% if twin.estimated %} · تخمینی{% endif %}</span>
+            {% if anatomy_ok %}<span class="muted small" style="display:block;margin-top:4px">دکمهٔ «آناتومی مرجع» مدل واقعی و آزاد Z-Anatomy را نشان می‌دهد (پروانهٔ {{ anatomy_licence }}؛ شکل آن مرجع است، نه شکل تو). {{ anatomy_attribution }}</span>{% endif %}
           </div>
         </div>
 
@@ -272,6 +275,43 @@
         <div class="test-row"><span>تیپ بدنی</span><span class="val pill">{{ body.shape }}</span></div>
       </div>
 
+      <div class="card" data-reveal id="injuryCard">
+        <span class="card__tag">نقاط آسیب: ثبت‌شده و بالقوه</span>
+        <p class="muted small">{{ injuries.note }}</p>
+        {% if injuries.points %}
+          <div class="test-row"><span>نقاط روی لایهٔ استخوان</span><span class="val">{{ injuries.points|length }} نقطه</span></div>
+          {% for p in injuries.points %}
+            <div class="test-row">
+              <span>
+                <span class="pill {% if p.level >= 3 %}pill--critical{% elif p.level == 2 %}pill--warning{% else %}pill--muted{% endif %}">{{ p.kind }}</span>
+                {{ p.label }}
+                <span class="muted small">{{ p.why }}</span>
+              </span>
+              <span class="val muted small">{{ p.prevent }}</span>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="muted small">هیچ نقطه‌ای رسم نمی‌شود؛ نه دردی ثبت شده و نه عاملی از داده‌های خودت ریسک را بالا برده است. روی شکل هم نقطه‌ای نمی‌بینی تا وقتی داده واقعی باشد.</p>
+        {% endif %}
+        {% if injuries.basis %}
+          <p class="muted small">مبنای رنگ‌ها از دادهٔ خودت: {{ injuries.basis|join:" · " }}</p>
+        {% endif %}
+        {% if injuries.missing %}
+          <p class="muted small">برای دقیق‌تر شدن این نقاط لازم است: {{ injuries.missing|join:"، " }}</p>
+        {% endif %}
+        <form class="form" method="post" action="{% url 'twin_body_pain' %}" style="margin-top:10px">{% csrf_token %}
+          <label>کدام ناحیه‌ها الان درد یا ناراحتی دارند؟ (خودت یا مربی‌ات انتخاب می‌کند)</label>
+          <div class="grid grid-3" style="gap:6px">
+            {% for key, label in pain_choices %}
+              <label class="muted small" style="display:flex;gap:6px;align-items:center">
+                <input type="checkbox" name="region" value="{{ key }}" {% if key in injuries.flagged %}checked{% endif %}>{{ label }}
+              </label>
+            {% endfor %}
+          </div>
+          <button class="btn btn--ghost btn--sm" type="submit" style="margin-top:10px">ثبت نقاط درد</button>
+        </form>
+      </div>
+
       <div class="card" data-reveal>
         <span class="card__tag">اندازه‌های بدن (برای شکل دقیق‌تر)</span>
         <p class="muted small">با این اندازه‌ها درصد چربی با روش علمی‌تر (US Navy) حساب می‌شود و شکل بدن واقعی‌تر می‌شود. خالی بگذاری هم تخمینی محاسبه می‌شود.</p>
@@ -402,10 +442,12 @@
   "body": {{ body_all_json|safe }},
   "anny_url": "{{ anny_url }}",
   "anny_joints_url": "{{ anny_joints_url }}",
-  "injuries": []
+  "injuries": {{ injuries_json|safe }},
+  "anatomy": {{ anatomy_json|safe }},
+  "anatomy_ready": {% if anatomy_ok %}true{% else %}false{% endif %}
 }</script>
 <script src="{% static 'vendor/three137.min.js' %}"></script>
 <script src="{% static 'vendor/GLTFLoader.js' %}"></script>
 <script src="{% static 'vendor/human-data.js' %}"></script>
-<script src="{% static 'js/twin.js' %}?v=42"></script>
+<script src="{% static 'js/twin.js' %}?v=43"></script>
 {% endblock %}

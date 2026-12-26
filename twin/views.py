@@ -66,7 +66,68 @@ def lab(request):
     ctx["body_json"] = json.dumps(body["factors"])
     ctx["body_all_json"] = json.dumps(body)
     ctx["sex_choices"] = BoxerProfile.Sex.choices
+    # نقاط آسیب: از دادهٔ واقعی ورزشکار ساخته می‌شود (نه نمونهٔ ساختگی)
+    try:
+        from . import injuries as _inj
+        inj = _inj.injury_map(boxer, ctx["twin"], body)
+        pain_choices = list(_inj.REGION_FA.items())
+    except Exception:
+        inj = {"points": [], "basis": [], "missing": [], "flagged": [], "note": ""}
+        pain_choices = []
+    ctx["injuries"] = inj
+    ctx["injuries_json"] = json.dumps(inj["points"])
+    ctx["pain_choices"] = pain_choices
+    # لایه‌های آناتومی واقعی (Z-Anatomy، CC BY-SA 4.0) به‌صورت مرجع، جدا از شکل ورزشکار
+    anatomy_urls = {}
+    try:
+        from . import anatomy as _anat
+        if _anat.available():
+            anatomy_urls = {name: reverse("twin_anatomy", args=[name]) for name in _anat.LAYERS}
+            ctx["anatomy_attribution"] = _anat.ATTRIBUTION
+            ctx["anatomy_licence"] = _anat.LICENCE
+            ctx["anatomy_source"] = _anat.REPO
+    except Exception:
+        anatomy_urls = {}
+    ctx["anatomy_json"] = json.dumps(anatomy_urls)
+    ctx["anatomy_ok"] = bool(anatomy_urls)
     return render(request, "pages/lab.html", ctx)
+
+
+@login_required
+@require_POST
+def body_pain(request):
+    """ذخیرهٔ نقاط دردی که خود ورزشکار گزارش می‌کند (تنها منبع واقعی نقاط آسیب)."""
+    boxer = _boxer(request.user)
+    if not boxer:
+        return redirect("dashboard")
+    from . import injuries as _inj
+    picked = request.POST.getlist("region")
+    clean = [r for r in picked if r in _inj.REGION_FA]
+    boxer.pain_points = ",".join(clean)
+    boxer.save(update_fields=["pain_points"])
+    if clean:
+        messages.success(request, "ثبت شد: " + "، ".join(_inj.REGION_FA[r] for r in clean) + ".")
+    else:
+        messages.info(request, "نقاط درد پاک شد.")
+    return redirect("lab")
+
+
+@login_required
+def anatomy_layer(request, layer):
+    """یک لایهٔ آناتومی واقعی (Z-Anatomy، CC BY-SA 4.0) را می‌فرستد.
+
+    این مدل مرجع است، نه شکل ورزشکار؛ ارتفاع کل بدن با قد ورزشکار مقیاس می‌شود.
+    """
+    from . import anatomy as anat
+    if layer not in anat.LAYERS:
+        raise Http404("unknown layer")
+    try:
+        path, _meta = anat.build(layer)
+    except Exception:
+        raise Http404("anatomy layer unavailable")
+    resp = FileResponse(open(path, "rb"), content_type="model/gltf-binary")
+    resp["Cache-Control"] = "private, max-age=604800"
+    return resp
 
 
 @login_required
