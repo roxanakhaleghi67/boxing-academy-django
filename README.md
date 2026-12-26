@@ -46,13 +46,17 @@ Everything is built to run on your own server, with no paid third-party service.
 
 ## Screenshots
 
-| Athlete dashboard | Scientific comparison |
+| Technique library | Scientific comparison |
 |---|---|
-| ![Dashboard](screenshots/dashboard.png) | ![Compare](screenshots/g3.png) |
+| ![Technique library](screenshots/techniques.png) | ![Compare](screenshots/compare.png) |
 
 | Academy and terms | Online shop |
 |---|---|
 | ![Academy](screenshots/academy.png) | ![Shop](screenshots/shop.png) |
+
+| Android app | System overview |
+|---|---|
+| ![Android app](screenshots/app.png) | ![System overview](screenshots/system.png) |
 
 ## Architecture
 

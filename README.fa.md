@@ -44,13 +44,17 @@
 
 ## تصاویر
 
-| داشبورد ورزشکار | مقایسهٔ علمی |
+| کتابخانهٔ حرکت | مقایسهٔ علمی |
 |---|---|
-| ![داشبورد](screenshots/dashboard.png) | ![مقایسه](screenshots/g3.png) |
+| ![کتابخانهٔ حرکت](screenshots/techniques.png) | ![مقایسه](screenshots/compare.png) |
 
 | آکادمی و ترم‌ها | فروشگاه آنلاین |
 |---|---|
 | ![آکادمی](screenshots/academy.png) | ![فروشگاه](screenshots/shop.png) |
+
+| اپ اندروید | معرفی سامانه |
+|---|---|
+| ![اپ اندروید](screenshots/app.png) | ![معرفی سامانه](screenshots/system.png) |
 
 ## معماری
 
